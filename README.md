@@ -32,7 +32,7 @@ Game state lives in memory, so restarting the container also starts over, and pl
 
 ```sh
 cd backend && uv run uvicorn main:app --port 8000
-cd frontend && npm install && npm run dev   # http://127.0.0.1:5173
+cd frontend && pnpm install && pnpm dev   # http://127.0.0.1:5173
 ```
 
 Open http://127.0.0.1:5173 (not `localhost`), log in, paste a playlist link.

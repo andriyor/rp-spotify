@@ -1,9 +1,11 @@
 FROM node:24-alpine AS frontend
+# Same version as "packageManager" in frontend/package.json.
+RUN npm install -g pnpm@12.11.2
 WORKDIR /app
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
-RUN npm run build
+RUN pnpm build
 
 FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
