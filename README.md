@@ -75,3 +75,16 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
   Spotify app).
+
+## TODO
+
+- [ ] Drop players who closed the page (heartbeat), so "Everyone gave up" doesn't wait for them and they
+  leave the scoreboard.
+- [ ] Decide whether the buzzer should see the song while others judge (now hidden from the buzzer unless
+  they play alone).
+- [ ] Keep the game across restarts (scores, players, playlist), so a deploy doesn't end the current game.
+- [ ] Rename the in-app title "Music guesser" to match the project name.
+- [ ] Multiple rooms: separate games, each with its own players, playlist and speaker, joined by a room code.
+- [ ] Log in with Spotify for other people, so a room can play on its host's account and devices instead of
+  the server's. Each host needs Premium, and while the Spotify app is in development mode it only accepts
+  users added by hand in the developer dashboard.
