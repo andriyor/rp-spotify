@@ -3,6 +3,7 @@ import { api, ApiError, pointsAt, type GameState, type Track } from './api'
 import './App.css'
 
 const ID_KEY = 'playerId'
+const NAME_KEY = 'playerName'
 const POLL_MS = 1000
 
 export default function App() {
@@ -12,8 +13,20 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(() => performance.now())
 
-  const forget = useCallback(() => {
+  // The server lost this player (e.g. it restarted): rejoin with the saved name, else show the join form.
+  const forget = useCallback(async () => {
     localStorage.removeItem(ID_KEY)
+    const name = localStorage.getItem(NAME_KEY)
+    if (name) {
+      try {
+        const { player_id } = await api<{ player_id: string }>('/api/join', { name })
+        localStorage.setItem(ID_KEY, player_id)
+        setPlayerId(player_id)
+        return
+      } catch {
+        // fall back to the join form, prefilled with the saved name
+      }
+    }
     setPlayerId(null)
   }, [])
 
@@ -21,7 +34,9 @@ export default function App() {
     try {
       const state = await api<GameState>(`/api/state?player_id=${encodeURIComponent(playerId ?? '')}`)
       setGame({ state, receivedAt: performance.now() })
-      if (playerId && !state.joined) forget() // server restarted: join again
+      const me = state.players.find((p) => p.you)
+      if (me) localStorage.setItem(NAME_KEY, me.name)
+      else if (playerId) forget()
     } catch {
       // keep the last state; the next poll retries
     }
@@ -66,6 +81,7 @@ export default function App() {
       const name = String(new FormData(e.currentTarget).get('name'))
       const { player_id } = await api<{ player_id: string }>('/api/join', { name })
       localStorage.setItem(ID_KEY, player_id)
+      localStorage.setItem(NAME_KEY, name.trim())
       setPlayerId(player_id)
     } catch (err) {
       setError((err as Error).message)
@@ -87,7 +103,14 @@ export default function App() {
         <h1>Music guesser</h1>
         <form onSubmit={join}>
           <label htmlFor="name">Your name</label>
-          <input id="name" name="name" maxLength={20} required autoFocus />
+          <input
+            id="name"
+            name="name"
+            maxLength={20}
+            required
+            autoFocus
+            defaultValue={localStorage.getItem(NAME_KEY) ?? ''}
+          />
           <button type="submit">Join</button>
         </form>
         {error && <p role="alert" className="error">{error}</p>}
