@@ -30,23 +30,35 @@ cd frontend && npm install && npm run dev   # http://127.0.0.1:5173
 
 Open http://127.0.0.1:5173 (not `localhost`), log in, paste a playlist link.
 
-## Docker (on the Pi)
+## Deploy (on the Pi)
+
+The Pi runs the game as the `rp-spotify` service in the `raspbery` compose stack of
+[andriyor/environment](https://github.com/andriyor/environment/tree/master/raspbery) (`stacks/apps.yml`).
+That repo's README section "Music guesser" covers the one-time setup. Docker builds the image straight
+from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/rp-spotify/.env`,
+and the Spotify token is in `rp-spotify/data` next to it.
+
+To update after pushing to `main`, run this on the Pi from `~/apps/environment/raspbery`:
 
 ```sh
-rsync -a --exclude node_modules --exclude .venv ./ rp:~/rp-spotify/
-ssh rp 'cd ~/rp-spotify && docker compose up -d --build'
+docker compose up -d --build rp-spotify
 ```
 
-The app runs on port 8765 by default; set `PORT` to change it. In the Spotify dashboard, add the redirect URI
-`http://127.0.0.1:8765/api/callback`. Spotify only allows plain-http redirects to `127.0.0.1`, so do the
-first login through a tunnel:
+Game state is in memory, so an update ends the current game.
+
+The service listens on port 8765, and the Spotify dashboard needs the redirect URI
+`http://127.0.0.1:8765/api/callback`. Spotify only allows plain-http redirects to `127.0.0.1`, so log in
+once through a tunnel:
 
 ```sh
 ssh -L 8765:localhost:8765 rp   # then open http://127.0.0.1:8765 on your Mac and log in
 ```
 
-The token is kept in the `spotify-data` volume and refreshes itself, so after logging in once you can use
-http://raspberrypi:8765 from any device on the network.
+The token refreshes itself, so after that you can use http://raspberrypi:8765 from any device on the network.
+
+To run the image anywhere else, `compose.yaml` here is a standalone setup: `docker compose up -d --build`,
+with credentials in `backend/.env`, the token in the `spotify-data` volume, and the port set by `PORT`
+(default 8765).
 
 ## Notes
 
