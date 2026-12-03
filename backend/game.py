@@ -1,21 +1,29 @@
 """Buzzer game shared by every device. State lives in memory; a restart starts a new game."""
 
 import logging
+import math
 import threading
 import time
 import uuid
-from typing import Protocol
+from typing import Literal, Protocol
 
 STEP_SECONDS = 5
 MAX_POINTS = 12
 ROUND_SECONDS = STEP_SECONDS * MAX_POINTS  # points reach 0 here, so the round times out
 WRONG_PENALTY = 1
 
+Claim = Literal["title", "artist", "both"]
+
 log = logging.getLogger(__name__)
 
 
 def points_at(elapsed: float) -> int:
     return max(0, MAX_POINTS - int(elapsed // STEP_SECONDS))
+
+
+def claim_points(points: int, claim: Claim) -> int:
+    # Naming only the title or only the artist is worth half, rounded up.
+    return points if claim == "both" else math.ceil(points / 2)
 
 
 class Music(Protocol):
@@ -49,6 +57,7 @@ class Game:
         self.buzz_points = 0
         self.result: str | None = None  # correct | wrong | timeout | passed
         self.passed: set[str] = set()  # players who pressed "I don't know" this round
+        self.claim: Claim | None = None  # what the buzzer says they know
 
     def _tick(self):
         if self.phase == "playing" and self.clock() - self.started_at >= ROUND_SECONDS:
@@ -110,9 +119,9 @@ class Game:
             self.round += 1
             self.started_at = self.clock()
             self.end_elapsed, self.buzzer, self.buzz_points, self.result = 0.0, None, 0, None
-            self.passed = set()
+            self.passed, self.claim = set(), None
 
-    def buzz(self, pid: str):
+    def buzz(self, pid: str, claim: Claim = "both"):
         with self.lock:
             self._tick()
             self._check_player(pid)
@@ -121,7 +130,8 @@ class Game:
             if pid in self.passed:
                 raise GameError(409, "You already gave up this round")
             elapsed = self.clock() - self.started_at
-            self.phase, self.buzzer, self.end_elapsed, self.buzz_points = "buzzed", pid, elapsed, points_at(elapsed)
+            self.phase, self.buzzer, self.end_elapsed, self.claim = "buzzed", pid, elapsed, claim
+            self.buzz_points = claim_points(points_at(elapsed), claim)
             self._try(self.music.pause)
 
     def pass_round(self, pid: str):
@@ -162,6 +172,7 @@ class Game:
                 "passed": len(self.passed),
                 "you_passed": pid in self.passed,
                 "buzz_points": self.buzz_points,
+                "claim": self.claim,
                 "result": self.result,
                 "track": None if hidden else self.track,
                 "joined": pid in self.players,

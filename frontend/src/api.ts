@@ -1,5 +1,6 @@
 export type Track = { name: string; artists: string; image: string | null; uri: string }
 export type Player = { name: string; score: number; you: boolean }
+export type Claim = 'title' | 'artist' | 'both'
 
 export type GameState = {
   phase: 'idle' | 'playing' | 'buzzed' | 'revealed'
@@ -11,6 +12,7 @@ export type GameState = {
   passed: number
   you_passed: boolean
   buzz_points: number
+  claim: Claim | null
   result: 'correct' | 'wrong' | 'timeout' | 'passed' | null
   track: Track | null
   joined: boolean
@@ -36,6 +38,13 @@ export async function api<T>(path: string, body?: object): Promise<T> {
   if (!res.ok) throw new ApiError(res.status, typeof data.detail === 'string' ? data.detail : 'Request failed')
   return data as T
 }
+
+// Mirrors claim_points in backend/game.py: title or artist alone is worth half, rounded up.
+export function claimPoints(points: number, claim: Claim): number {
+  return claim === 'both' ? points : Math.ceil(points / 2)
+}
+
+export const CLAIM_TEXT: Record<Claim, string> = { title: 'title', artist: 'artist', both: 'title and artist' }
 
 export function pointsAt(elapsed: number, { step_seconds, max_points }: GameState['config']): number {
   return Math.max(0, max_points - Math.floor(elapsed / step_seconds))

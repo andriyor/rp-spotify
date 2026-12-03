@@ -1,6 +1,6 @@
 import pytest
 
-from game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, GameError, points_at
+from game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, GameError, claim_points, points_at
 
 TRACK = {"name": "Song", "artists": "Band", "image": None, "uri": "spotify:track:1"}
 
@@ -180,3 +180,22 @@ def test_other_player_can_still_buzz_after_a_pass(setup):
     g.buzz(b)
     g.judge(a, True)
     assert g.state(a)["players"][0] == {"name": "Bob", "score": MAX_POINTS, "you": False}
+
+
+def test_claim_points():
+    assert [claim_points(p, "both") for p in (12, 1)] == [12, 1]
+    assert [claim_points(p, c) for p in (12, 11, 1) for c in ("title", "artist")] == [6, 6, 6, 6, 1, 1]
+
+
+@pytest.mark.parametrize("claim,expected", [("title", 6), ("artist", 6), ("both", 12)])
+def test_claim_sets_points_and_is_shown(setup, claim, expected):
+    g, _, clock, a, b = setup
+    g.next_round(a)
+    clock.t += 2
+    g.buzz(b, claim)
+    s = g.state(a)
+    assert s["claim"] == claim and s["buzz_points"] == expected
+    g.judge(a, True)
+    assert g.state(a)["players"][0] == {"name": "Bob", "score": expected, "you": False}
+    g.next_round(a)
+    assert g.state(a)["claim"] is None

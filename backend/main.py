@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
-from game import Game, GameError
+from game import Claim, Game, GameError
 from music import SpotifyMusic
 
 load_dotenv()
@@ -72,6 +72,10 @@ class PlaylistRequest(PlayerRequest):
     url: str
 
 
+class BuzzRequest(PlayerRequest):
+    claim: Claim
+
+
 class JudgeRequest(PlayerRequest):
     correct: bool
 
@@ -110,8 +114,8 @@ def new_game(req: PlayerRequest):
 
 
 @app.post("/api/buzz")
-def buzz(req: PlayerRequest):
-    game.buzz(req.player_id)
+def buzz(req: BuzzRequest):
+    game.buzz(req.player_id, req.claim)
     return {"ok": True}
 
 

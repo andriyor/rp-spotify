@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, pointsAt, type GameState, type Track } from './api'
+import { api, ApiError, CLAIM_TEXT, claimPoints, pointsAt, type Claim, type GameState, type Track } from './api'
 import './App.css'
 
 const ID_KEY = 'playerId'
 const NAME_KEY = 'playerName'
 const POLL_MS = 1000
+const CLAIMS: [Claim, string][] = [
+  ['title', 'Title'],
+  ['artist', 'Artist'],
+  ['both', 'Both'],
+]
 
 export default function App() {
   const [playerId, setPlayerId] = useState(() => localStorage.getItem(ID_KEY))
@@ -161,9 +166,20 @@ export default function App() {
               <p className="big">You gave up. Waiting for the others…</p>
             ) : (
               <>
-                <button className="buzz" onClick={() => act('/api/buzz')} disabled={busy || points === 0}>
-                  I know it!
-                </button>
+                <p>I know the…</p>
+                <div className="buzz-row">
+                  {CLAIMS.map(([claim, label]) => (
+                    <button
+                      key={claim}
+                      className="buzz"
+                      onClick={() => act('/api/buzz', { claim })}
+                      disabled={busy || points === 0}
+                    >
+                      {label}
+                      <small>+{claimPoints(points, claim)}</small>
+                    </button>
+                  ))}
+                </div>
                 <button className="secondary" onClick={() => act('/api/pass')} disabled={busy || points === 0}>
                   I don't know
                 </button>
@@ -179,8 +195,11 @@ export default function App() {
 
         {s.phase === 'buzzed' && (
           <>
+            <p className="big">
+              {s.is_buzzer ? 'You know' : `${s.buzzer} knows`} the {s.claim && CLAIM_TEXT[s.claim]}
+            </p>
             <p>
-              {s.is_buzzer ? 'You' : s.buzzer} buzzed at {s.elapsed.toFixed(1)}s for <strong>{s.buzz_points}</strong>{' '}
+              Buzzed at {s.elapsed.toFixed(1)}s for <strong>{s.buzz_points}</strong>{' '}
               {s.buzz_points === 1 ? 'point' : 'points'}.
             </p>
             {s.is_buzzer && !canJudge && <p className="big">Say your answer out loud!</p>}
@@ -201,7 +220,7 @@ export default function App() {
         {s.phase === 'revealed' && (
           <>
             <p className="big">
-              {s.result === 'correct' && `${s.buzzer} got it! +${s.buzz_points}`}
+              {s.result === 'correct' && `${s.buzzer} got the ${s.claim && CLAIM_TEXT[s.claim]}! +${s.buzz_points}`}
               {s.result === 'wrong' && `${s.buzzer} was wrong. −1`}
               {s.result === 'timeout' && 'Nobody got it.'}
               {s.result === 'passed' && 'Everyone gave up.'}
