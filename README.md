@@ -76,6 +76,26 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
   Spotify app).
 
+## Similar apps
+
+| App | Kind | Music | Players use | Spotify Premium | Self-hosted |
+| --- | --- | --- | --- | --- | --- |
+| **spotify-guess** | Web app, local | Full tracks on any Spotify Connect device | Own phone: buzz Title / Artist / Both, others judge | Required | Yes (Docker) |
+| [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) |
+| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): guess the year, or title and artist | A paid plan for streaming services | Yes (Home Assistant) |
+| [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) |
+| [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) |
+| [Hitster](https://hitstergame.com/) | Card game + phone app | Spotify, played by scanning a card's QR code | One phone, physical cards placed on a timeline | Optional (Free gets short clips) | No |
+| [Buzzer Connect](https://apps.apple.com/app/id6483760381) | Phone app | Spotify, controlled from the app | Own phone as a buzzer | Required | No |
+
+What sets spotify-guess apart: no accounts or cards, any device on the network joins by name, points drop
+every 5 seconds, and you can claim just the title or just the artist for half the points.
+
+Spotify's [Developer Policy](https://developer.spotify.com/policy) (section III) says not to build games,
+including trivia quizzes, with the Spotify Platform. Quizify and TuneQuest carry the same warning, and
+[SonGuess](https://github.com/ike-gg/songuess) dropped Spotify import because of it. This project is meant
+for private use with your own account; don't run it publicly or for a business.
+
 ## TODO
 
 - [ ] Drop players who closed the page (heartbeat), so "Everyone gave up" doesn't wait for them and they
