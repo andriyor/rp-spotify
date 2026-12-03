@@ -150,3 +150,33 @@ def test_new_game_resets_scores_but_keeps_players_and_playlist(setup):
     assert s["phase"] == "idle" and s["round"] == 0 and s["track"] is None and s["playlist"] == "My playlist"
     assert sorted((p["name"], p["score"]) for p in s["players"]) == [("Alice", 0), ("Bob", 0)]
     err(lambda: g.new_game("nope"), 401)
+
+
+def test_everyone_passing_reveals_the_song(setup):
+    g, music, clock, a, b = setup
+    err(lambda: g.pass_round(a), 409)  # nothing playing
+    g.next_round(a)
+    clock.t += 12
+    g.pass_round(a)
+    g.pass_round(a)  # pressing twice is harmless
+    s = g.state(b)
+    assert s["phase"] == "playing" and s["passed"] == 1 and s["you_passed"] is False and s["track"] is None
+    assert g.state(a)["you_passed"] is True
+    err(lambda: g.buzz(a), 409)  # gave up, can't buzz any more
+    g.pass_round(b)
+    s = g.state(a)
+    assert s["phase"] == "revealed" and s["result"] == "passed" and s["track"] == TRACK and s["elapsed"] == 12
+    assert all(p["score"] == 0 for p in s["players"])
+    assert "pause" not in music.calls  # the song keeps playing so everyone hears it
+    g.next_round(b)
+    assert g.state(a)["passed"] == 0 and g.state(a)["you_passed"] is False
+
+
+def test_other_player_can_still_buzz_after_a_pass(setup):
+    g, _, clock, a, b = setup
+    g.next_round(a)
+    g.pass_round(a)
+    clock.t += 3
+    g.buzz(b)
+    g.judge(a, True)
+    assert g.state(a)["players"][0] == {"name": "Bob", "score": MAX_POINTS, "you": False}

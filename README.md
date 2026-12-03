@@ -11,6 +11,8 @@ plays from their phone at http://raspberrypi:8765.
 4. Press **I know it!** to buzz. The first player to press wins the buzz, the music pauses, and that player says
    the answer out loud. The other players see the title and mark **Correct** (the buzzer gets the points) or
    **Wrong** (−1). If you're the only player, you judge yourself.
+5. Press **I don't know** to give up for the round, after which you can't buzz. Once every player has
+   given up, the song is revealed with no points.
 
 **New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
 Game state lives in memory, so restarting the container also starts over, and players have to join again.

@@ -115,6 +115,12 @@ def buzz(req: PlayerRequest):
     return {"ok": True}
 
 
+@app.post("/api/pass")
+def pass_round(req: PlayerRequest):
+    game.pass_round(req.player_id)
+    return {"ok": True}
+
+
 @app.post("/api/judge")
 def judge(req: JudgeRequest):
     game.judge(req.player_id, req.correct)

@@ -47,7 +47,8 @@ class Game:
         self.end_elapsed = 0.0
         self.buzzer: str | None = None
         self.buzz_points = 0
-        self.result: str | None = None  # correct | wrong | timeout
+        self.result: str | None = None  # correct | wrong | timeout | passed
+        self.passed: set[str] = set()  # players who pressed "I don't know" this round
 
     def _tick(self):
         if self.phase == "playing" and self.clock() - self.started_at >= ROUND_SECONDS:
@@ -109,6 +110,7 @@ class Game:
             self.round += 1
             self.started_at = self.clock()
             self.end_elapsed, self.buzzer, self.buzz_points, self.result = 0.0, None, 0, None
+            self.passed = set()
 
     def buzz(self, pid: str):
         with self.lock:
@@ -116,9 +118,22 @@ class Game:
             self._check_player(pid)
             if self.phase != "playing":
                 raise GameError(409, "Too late, someone buzzed first" if self.phase == "buzzed" else "No song is playing")
+            if pid in self.passed:
+                raise GameError(409, "You already gave up this round")
             elapsed = self.clock() - self.started_at
             self.phase, self.buzzer, self.end_elapsed, self.buzz_points = "buzzed", pid, elapsed, points_at(elapsed)
             self._try(self.music.pause)
+
+    def pass_round(self, pid: str):
+        """'I don't know': this player sits the round out; once everyone has, the song is revealed."""
+        with self.lock:
+            self._tick()
+            self._check_player(pid)
+            if self.phase != "playing":
+                raise GameError(409, "No song is playing")
+            self.passed.add(pid)
+            if set(self.players) <= self.passed:
+                self.phase, self.end_elapsed, self.result = "revealed", self.clock() - self.started_at, "passed"
 
     def judge(self, pid: str, correct: bool):
         with self.lock:
@@ -144,6 +159,8 @@ class Game:
                 "elapsed": round(self.clock() - self.started_at if self.phase == "playing" else self.end_elapsed, 2),
                 "buzzer": self.players[self.buzzer]["name"] if self.buzzer else None,
                 "is_buzzer": pid is not None and pid == self.buzzer,
+                "passed": len(self.passed),
+                "you_passed": pid in self.passed,
                 "buzz_points": self.buzz_points,
                 "result": self.result,
                 "track": None if hidden else self.track,

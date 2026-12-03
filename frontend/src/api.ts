@@ -8,8 +8,10 @@ export type GameState = {
   elapsed: number
   buzzer: string | null
   is_buzzer: boolean
+  passed: number
+  you_passed: boolean
   buzz_points: number
-  result: 'correct' | 'wrong' | 'timeout' | null
+  result: 'correct' | 'wrong' | 'timeout' | 'passed' | null
   track: Track | null
   joined: boolean
   players: Player[]

@@ -157,9 +157,23 @@ export default function App() {
               Worth <strong>{points}</strong> {points === 1 ? 'point' : 'points'}
             </p>
             <progress value={elapsed} max={s.config.round_seconds} aria-label="Time elapsed" />
-            <button className="buzz" onClick={() => act('/api/buzz')} disabled={busy || points === 0}>
-              I know it!
-            </button>
+            {s.you_passed ? (
+              <p className="big">You gave up. Waiting for the others…</p>
+            ) : (
+              <>
+                <button className="buzz" onClick={() => act('/api/buzz')} disabled={busy || points === 0}>
+                  I know it!
+                </button>
+                <button className="secondary" onClick={() => act('/api/pass')} disabled={busy || points === 0}>
+                  I don't know
+                </button>
+              </>
+            )}
+            {s.passed > 0 && (
+              <p className="muted">
+                {s.passed} of {s.players.length} gave up
+              </p>
+            )}
           </>
         )}
 
@@ -190,6 +204,7 @@ export default function App() {
               {s.result === 'correct' && `${s.buzzer} got it! +${s.buzz_points}`}
               {s.result === 'wrong' && `${s.buzzer} was wrong. −1`}
               {s.result === 'timeout' && 'Nobody got it.'}
+              {s.result === 'passed' && 'Everyone gave up.'}
             </p>
             {s.track && <TrackCard track={s.track} />}
             <button onClick={() => act('/api/next')} disabled={busy}>
