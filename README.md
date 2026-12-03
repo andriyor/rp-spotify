@@ -1,4 +1,4 @@
-# rp-spotify
+# spotify-guess
 
 Local multiplayer music guessing game. Songs play on any Spotify Connect device (a speaker, a computer, or
 librespot on a Raspberry Pi), and everyone plays from their phone. Here it runs at http://raspberrypi:8765.
@@ -40,16 +40,16 @@ Open http://127.0.0.1:5173 (not `localhost`), log in, paste a playlist link.
 
 ## Deploy (on the Pi)
 
-The Pi runs the game as the `rp-spotify` service in the `raspbery` compose stack of
+The Pi runs the game as the `spotify-guess` service in the `raspbery` compose stack of
 [andriyor/environment](https://github.com/andriyor/environment/tree/master/raspbery) (`stacks/apps.yml`).
-That repo's README section "Music guesser" covers the one-time setup. Docker builds the image straight
-from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/rp-spotify/.env`,
-and the Spotify token is in `rp-spotify/data` next to it.
+That repo's README section "spotify-guess" covers the one-time setup. Docker builds the image straight
+from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/spotify-guess/.env`,
+and the Spotify token is in `spotify-guess/data` next to it.
 
 To update after pushing to `main`, run this on the Pi from `~/apps/environment/raspbery`:
 
 ```sh
-docker compose up -d --build rp-spotify
+docker compose up -d --build spotify-guess
 ```
 
 Game state is in memory, so an update ends the current game.
