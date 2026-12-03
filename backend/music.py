@@ -48,7 +48,16 @@ class SpotifyMusic:
         )
 
     def load(self, playlist_id: str) -> str:
-        name = self._call(self.sp.playlist, playlist_id, fields="name")["name"]
+        try:
+            name = self.sp.playlist(playlist_id, fields="name")["name"]
+        except spotipy.SpotifyException as e:
+            # Spotify-owned playlists (37i9dQZF1...) 404 for API apps but still play fine via shuffle.
+            if e.http_status not in (403, 404):
+                raise GameError(502, f"Spotify error: {e.msg}") from e
+            self.playlist_id, self.tracks, self.queue, self.last_uri = playlist_id, None, [], None
+            return "Spotify playlist"
+        except SPOTIFY_ERRORS as e:
+            raise GameError(502, f"Spotify error: {e}") from e
         tracks: list[dict] | None = []
         try:
             page = self.sp.playlist_items(playlist_id, limit=50, additional_types=("track",))

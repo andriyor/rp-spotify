@@ -13,13 +13,16 @@ def track(n):
 
 
 class FakeSp:
-    def __init__(self, items=None, forbidden=False):
+    def __init__(self, items=None, forbidden=False, spotify_owned=False):
         self.items, self.forbidden, self.played, self.current = items or [], forbidden, [], None
+        self.spotify_owned = spotify_owned
 
     def devices(self):
         return {"devices": [{"id": "phone", "name": "iPhone"}, {"id": "pi", "name": "raspotify (raspberrypi)"}]}
 
     def playlist(self, pid, fields=None):
+        if self.spotify_owned:
+            raise spotipy.SpotifyException(404, -1, "Resource not found")
         return {"name": "List"}
 
     def playlist_items(self, pid, limit, additional_types):
@@ -66,6 +69,14 @@ def test_unreadable_playlist_falls_back_to_spotify_shuffle():
     sp = FakeSp(forbidden=True)
     m = SpotifyMusic(sp, "raspotify")
     m.load(PID)
+    assert m.next_track()["name"] == "T9"
+    assert sp.played == [f"spotify:playlist:{PID}"]
+
+
+def test_spotify_owned_playlist_plays_via_shuffle():
+    sp = FakeSp(spotify_owned=True)
+    m = SpotifyMusic(sp, "raspotify")
+    assert m.load(PID) == "Spotify playlist"
     assert m.next_track()["name"] == "T9"
     assert sp.played == [f"spotify:playlist:{PID}"]
 
