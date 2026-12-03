@@ -103,6 +103,12 @@ def next_round(req: PlayerRequest):
     return {"ok": True}
 
 
+@app.post("/api/new-game")
+def new_game(req: PlayerRequest):
+    game.new_game(req.player_id)
+    return {"ok": True}
+
+
 @app.post("/api/buzz")
 def buzz(req: PlayerRequest):
     game.buzz(req.player_id)

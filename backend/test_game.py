@@ -136,3 +136,17 @@ def test_pause_failure_does_not_break_buzz(setup):
     g.next_round(a)
     g.buzz(b)
     assert g.state(a)["phase"] == "buzzed"
+
+
+def test_new_game_resets_scores_but_keeps_players_and_playlist(setup):
+    g, _, _, a, b = setup
+    g.next_round(a)
+    err(lambda: g.new_game(a), 409)  # not mid-round
+    g.buzz(b)
+    err(lambda: g.new_game(a), 409)
+    g.judge(a, True)
+    g.new_game(b)
+    s = g.state(a)
+    assert s["phase"] == "idle" and s["round"] == 0 and s["track"] is None and s["playlist"] == "My playlist"
+    assert sorted((p["name"], p["score"]) for p in s["players"]) == [("Alice", 0), ("Bob", 0)]
+    err(lambda: g.new_game("nope"), 401)

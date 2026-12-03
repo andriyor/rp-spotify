@@ -193,6 +193,16 @@ export default function App() {
         </ol>
       </section>
 
+      {between && s.round > 0 && (
+        <button
+          className="secondary"
+          onClick={() => window.confirm('Reset everyone’s score to 0?') && act('/api/new-game')}
+          disabled={busy}
+        >
+          New game
+        </button>
+      )}
+
       {between && (
         <form onSubmit={setPlaylist}>
           <label htmlFor="url">{s.playlist ? 'Change playlist' : 'Playlist link'}</label>

@@ -84,6 +84,18 @@ class Game:
             self.playlist = self.music.load(playlist_id)
             self.phase, self.track, self.result, self.buzzer = "idle", None, None, None
 
+    def new_game(self, pid: str):
+        """Zero every score and the round counter; players and playlist stay."""
+        with self.lock:
+            self._tick()
+            self._check_player(pid)
+            if self.phase in ("playing", "buzzed"):
+                raise GameError(409, "Wait for the round to finish")
+            for p in self.players.values():
+                p["score"] = 0
+            self.round = 0
+            self.phase, self.track, self.result, self.buzzer = "idle", None, None, None
+
     def next_round(self, pid: str):
         with self.lock:
             self._tick()

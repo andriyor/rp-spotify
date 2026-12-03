@@ -12,7 +12,8 @@ plays from their phone at http://raspberrypi:8765.
    the answer out loud. The other players see the title and mark **Correct** (the buzzer gets the points) or
    **Wrong** (−1). If you're the only player, you judge yourself.
 
-Game state lives in memory, so restarting the container starts a new game.
+**New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
+Game state lives in memory, so restarting the container also starts over, and players have to join again.
 
 ## Setup
 
