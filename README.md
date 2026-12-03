@@ -78,15 +78,18 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 
 ## Similar apps
 
-| App | Kind | Music | Players use | Spotify Premium | Self-hosted |
-| --- | --- | --- | --- | --- | --- |
-| **spotify-guess** | Web app, local | Full tracks on any Spotify Connect device | Own phone: buzz Title / Artist / Both, others judge | Required | Yes (Docker) |
-| [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) |
-| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): guess the year, or title and artist | A paid plan for streaming services | Yes (Home Assistant) |
-| [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) |
-| [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) |
-| [Hitster](https://hitstergame.com/) | Card game + phone app | Spotify, played by scanning a card's QR code | One phone, physical cards placed on a timeline | Optional (Free gets short clips) | No |
-| [Buzzer Connect](https://apps.apple.com/app/id6483760381) | Phone app | Spotify, controlled from the app | Own phone as a buzzer | Required | No |
+| App | Kind | Music | Players use | Spotify Premium | Self-hosted | Last update |
+| --- | --- | --- | --- | --- | --- | --- |
+| **spotify-guess** | Web app, local | Full tracks on any Spotify Connect device | Own phone: buzz Title / Artist / Both, others judge | Required | Yes (Docker) | Dec 2026 |
+| [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) | Jan 2022 |
+| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): guess the year, or title and artist | A paid plan for streaming services | Yes (Home Assistant) | Dec 2026 |
+| [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) | Apr 2025 |
+| [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) | Nov 2026 |
+| [Hitster](https://hitstergame.com/) | Card game + phone app | Spotify, played by scanning a card's QR code | One phone, physical cards placed on a timeline | Optional (Free gets short clips) | No | Nov 2026 |
+| [Buzzer Connect](https://apps.apple.com/app/id6483760381) | Phone app | Spotify, controlled from the app | Own phone as a buzzer | Required | No | Apr 2026 |
+
+Last update is the latest commit, or the latest App Store release for Hitster and Buzzer Connect, as of
+December 2026.
 
 What sets spotify-guess apart: no accounts or cards, any device on the network joins by name, points drop
 every 5 seconds, and you can claim just the title or just the artist for half the points.
