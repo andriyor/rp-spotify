@@ -28,7 +28,7 @@ export function DevicePicker({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm text-zinc-400">Speaker</h3>
-          <p className="speaker truncate font-semibold">{current?.name ?? 'The Pi (default)'}</p>
+          <p className="speaker truncate font-semibold">{current?.name ?? 'The active Spotify device'}</p>
         </div>
         {devices === null && (
           <Button variant="ghost" className="shrink-0 py-2 text-sm" onClick={load}>

@@ -21,7 +21,7 @@ auth = SpotifyOAuth(
     scope=SCOPE, cache_handler=CacheFileHandler(os.getenv("TOKEN_PATH", ".spotify_token")), open_browser=False
 )
 sp = spotipy.Spotify(auth_manager=auth)
-game = Game(SpotifyMusic(sp, os.getenv("DEVICE_NAME", "raspotify")))
+game = Game(SpotifyMusic(sp))
 
 app = FastAPI()
 

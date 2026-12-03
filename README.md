@@ -1,7 +1,7 @@
 # rp-spotify
 
-Local multiplayer music guessing game. Songs play on the Raspberry Pi (librespot / raspotify); everyone
-plays from their phone at http://raspberrypi:8765.
+Local multiplayer music guessing game. Songs play on any Spotify Connect device (a speaker, a computer, or
+librespot on a Raspberry Pi), and everyone plays from their phone. Here it runs at http://raspberrypi:8765.
 
 ## How to play
 
@@ -18,8 +18,9 @@ plays from their phone at http://raspberrypi:8765.
 
 **New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
 **Speaker** (shown between rounds) lists the Spotify Connect devices on the account and plays the game on the one
-you pick; the Pi is the default. Phones and computers only appear while their Spotify app is open, and their
-Spotify app shows the song title, so a speaker keeps the answer hidden.
+you pick. Until someone picks one, the game uses the device that is active in Spotify (the one playing most
+recently); if none is, Play asks you to pick a speaker. Phones and computers only appear while their Spotify app
+is open, and their Spotify app shows the song title, so a speaker keeps the answer hidden.
 Game state lives in memory, so restarting the container also starts over, and players have to join again.
 
 ## Setup
@@ -71,5 +72,6 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
-  shuffle on and starts the playlist on the Pi, and Spotify chooses the track.
-- The Pi only appears in the Web API device list after it has been used once (pick it from a Spotify app).
+  shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
+- A librespot device only appears in the Web API device list after it has been used once (pick it from a
+  Spotify app).

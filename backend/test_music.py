@@ -19,7 +19,7 @@ class FakeSp:
 
     devs = [
         {"id": "phone", "name": "iPhone", "type": "Smartphone"},
-        {"id": "pi", "name": "raspotify (raspberrypi)", "type": "Speaker"},
+        {"id": "pi", "name": "Kitchen speaker", "type": "Speaker", "is_active": True},
         {"id": "tv", "name": "TV", "type": "TV", "is_restricted": True},
         {"id": None, "name": "Hidden", "type": "Speaker", "is_restricted": True},
     ]
@@ -64,7 +64,7 @@ def no_sleep(monkeypatch):
 def test_random_mode_reads_all_pages_and_never_repeats_until_exhausted():
     items = [{"item": track(1)}, {"track": track(2)}, {"item": track(3), "is_local": False}, {"item": None}]
     sp = FakeSp(items)
-    m = SpotifyMusic(sp, "raspotify")
+    m = SpotifyMusic(sp)
     assert m.load(PID) == "List"
     names = {m.next_track()["name"] for _ in range(3)}
     assert names == {"T1", "T2", "T3"}
@@ -74,7 +74,7 @@ def test_random_mode_reads_all_pages_and_never_repeats_until_exhausted():
 
 def test_unreadable_playlist_falls_back_to_spotify_shuffle():
     sp = FakeSp(forbidden=True)
-    m = SpotifyMusic(sp, "raspotify")
+    m = SpotifyMusic(sp)
     m.load(PID)
     assert m.next_track()["name"] == "T9"
     assert sp.played == [f"spotify:playlist:{PID}"]
@@ -82,7 +82,7 @@ def test_unreadable_playlist_falls_back_to_spotify_shuffle():
 
 def test_spotify_owned_playlist_plays_via_shuffle():
     sp = FakeSp(spotify_owned=True)
-    m = SpotifyMusic(sp, "raspotify")
+    m = SpotifyMusic(sp)
     assert m.load(PID) == "Spotify playlist"
     assert m.next_track()["name"] == "T9"
     assert sp.played == [f"spotify:playlist:{PID}"]
@@ -90,22 +90,25 @@ def test_spotify_owned_playlist_plays_via_shuffle():
 
 def test_empty_playlist_and_missing_device():
     with pytest.raises(GameError) as e:
-        SpotifyMusic(FakeSp([{"item": {"type": "episode"}}]), "raspotify").load(PID)
+        SpotifyMusic(FakeSp([{"item": {"type": "episode"}}])).load(PID)
     assert e.value.status == 400
-    m = SpotifyMusic(FakeSp([{"item": track(1)}]), "kitchen")
+    sp = FakeSp([{"item": track(1)}])
+    # nothing picked, and the only active device can't be controlled
+    sp.devs = [{**d, "is_active": d["id"] == "tv"} for d in sp.devs]
+    m = SpotifyMusic(sp)
     m.load(PID)
     with pytest.raises(GameError) as e:
         m.next_track()
-    assert e.value.status == 404
+    assert e.value.status == 409 and "Pick a speaker" in e.value.detail
 
 
 def test_device_list_and_selection():
     sp = FakeSp([{"item": track(1)}])
-    m = SpotifyMusic(sp, "raspotify")
+    m = SpotifyMusic(sp)
     assert [d["id"] for d in m.devices()] == ["phone", "pi", "tv"]  # no-id devices are dropped
     m.load(PID)
     m.next_track()
-    assert sp.device_used == "pi"  # default: matched by name
+    assert sp.device_used == "pi"  # default: the active device
     with pytest.raises(GameError) as e:
         m.select("tv")
     assert e.value.status == 400

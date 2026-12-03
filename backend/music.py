@@ -1,4 +1,4 @@
-"""Plays tracks on the librespot device through the Spotify Web API."""
+"""Plays tracks on a Spotify Connect device through the Spotify Web API."""
 
 import random
 import time
@@ -22,11 +22,10 @@ def track_info(t: dict) -> dict:
 
 
 class SpotifyMusic:
-    def __init__(self, sp: spotipy.Spotify, device_name: str):
+    def __init__(self, sp: spotipy.Spotify):
         self.sp = sp
-        self.device_name = device_name.lower()
         self.device_id: str | None = None  # device used for the current round (pause/resume target)
-        self.selected: dict | None = None  # {"id", "name"} picked by a player; None: match device_name
+        self.selected: dict | None = None  # {"id", "name"} picked by a player; None: use the active device
         self.playlist_id: str | None = None
         self.tracks: list[dict] | None = None  # None: playlist not readable, Spotify shuffles instead
         self.queue: list[dict] = []
@@ -62,13 +61,10 @@ class SpotifyMusic:
                 return self.device_id
             raise GameError(404, f"{self.selected['name']} is offline. Open Spotify on it or pick another speaker.")
         for d in devices:
-            if self.device_name in d["name"].lower():
+            if d.get("is_active") and d.get("id") and not d.get("is_restricted"):
                 self.device_id = d["id"]
                 return d["id"]
-        raise GameError(
-            404,
-            f"Device matching '{self.device_name}' isn't visible to Spotify. Select it once from a Spotify app, then retry.",
-        )
+        raise GameError(409, "Pick a speaker in Game settings first.")
 
     def load(self, playlist_id: str) -> str:
         try:
