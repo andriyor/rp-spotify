@@ -1,0 +1,40 @@
+export type Track = { name: string; artists: string; image: string | null; uri: string }
+export type Player = { name: string; score: number; you: boolean }
+
+export type GameState = {
+  phase: 'idle' | 'playing' | 'buzzed' | 'revealed'
+  playlist: string | null
+  round: number
+  elapsed: number
+  buzzer: string | null
+  is_buzzer: boolean
+  buzz_points: number
+  result: 'correct' | 'wrong' | 'timeout' | null
+  track: Track | null
+  joined: boolean
+  players: Player[]
+  config: { step_seconds: number; max_points: number; round_seconds: number }
+  spotify_ready: boolean
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export async function api<T>(path: string, body?: object): Promise<T> {
+  const res = await fetch(
+    path,
+    body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+  )
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new ApiError(res.status, typeof data.detail === 'string' ? data.detail : 'Request failed')
+  return data as T
+}
+
+export function pointsAt(elapsed: number, { step_seconds, max_points }: GameState['config']): number {
+  return Math.max(0, max_points - Math.floor(elapsed / step_seconds))
+}

@@ -1,0 +1,138 @@
+import pytest
+
+from game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, GameError, points_at
+
+TRACK = {"name": "Song", "artists": "Band", "image": None, "uri": "spotify:track:1"}
+
+
+class FakeMusic:
+    def __init__(self):
+        self.calls = []
+        self.fail_pause = False
+
+    def load(self, playlist_id):
+        self.calls.append("load")
+        return "My playlist"
+
+    def next_track(self):
+        self.calls.append("next")
+        return TRACK
+
+    def pause(self):
+        self.calls.append("pause")
+        if self.fail_pause:
+            raise RuntimeError("spotify down")
+
+    def resume(self):
+        self.calls.append("resume")
+
+
+class Clock:
+    t = 100.0
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def setup():
+    music, clock = FakeMusic(), Clock()
+    g = Game(music, clock)
+    a, b = g.join("Alice"), g.join("Bob")
+    g.set_playlist(a, "x")
+    return g, music, clock, a, b
+
+
+def err(fn, status):
+    with pytest.raises(GameError) as e:
+        fn()
+    assert e.value.status == status
+
+
+def test_points_at():
+    assert [points_at(s) for s in (0, 4.99, 5, 9.9, 10, 29.9, 30, 99)] == [MAX_POINTS, 6, 5, 5, 4, 1, 0, 0]
+
+
+def test_join_validates_and_rejoin_keeps_player():
+    g = Game(FakeMusic())
+    err(lambda: g.join("   "), 400)
+    err(lambda: g.join("x" * 21), 400)
+    pid = g.join(" Alice ")
+    assert g.join("alice") == pid
+    assert g.state(pid)["players"] == [{"name": "Alice", "score": 0, "you": True}]
+
+
+def test_unknown_player_rejected(setup):
+    g, *_ = setup
+    err(lambda: g.next_round("nope"), 401)
+    assert g.state("nope")["joined"] is False
+
+
+def test_correct_guess_scores_points_at_buzz_time(setup):
+    g, music, clock, a, b = setup
+    g.next_round(a)
+    s = g.state(b)
+    assert s["phase"] == "playing" and s["track"] is None and s["playlist"] == "My playlist"
+    clock.t += 7.3
+    g.buzz(b)
+    err(lambda: g.buzz(a), 409)  # second buzz loses
+    clock.t += 20  # time while answering doesn't count
+    assert g.state(b)["track"] is None  # buzzer can't read the answer
+    s = g.state(a)
+    assert s["track"] == TRACK and s["buzzer"] == "Bob" and s["buzz_points"] == 5 and s["elapsed"] == 7.3
+    err(lambda: g.judge(b, True), 403)  # can't judge yourself
+    g.judge(a, True)
+    s = g.state(b)
+    assert s["phase"] == "revealed" and s["result"] == "correct" and s["track"] == TRACK
+    assert s["players"][0] == {"name": "Bob", "score": 5, "you": True}
+    assert music.calls == ["load", "next", "pause", "resume"]
+
+
+def test_wrong_guess_costs_penalty(setup):
+    g, _, clock, a, b = setup
+    g.next_round(a)
+    g.buzz(a)
+    g.judge(b, False)
+    assert {p["name"]: p["score"] for p in g.state(a)["players"]}["Alice"] == -WRONG_PENALTY
+    assert g.state(a)["result"] == "wrong"
+
+
+def test_timeout_reveals_without_points(setup):
+    g, _, clock, a, b = setup
+    g.next_round(a)
+    clock.t += ROUND_SECONDS
+    err(lambda: g.buzz(b), 409)
+    s = g.state(a)
+    assert s["phase"] == "revealed" and s["result"] == "timeout" and s["track"] == TRACK
+    assert all(p["score"] == 0 for p in s["players"])
+    g.next_round(b)  # next round can start after a timeout
+    assert g.state(a)["phase"] == "playing" and g.state(a)["round"] == 2
+
+
+def test_round_rules(setup):
+    g, _, _, a, b = setup
+    err(lambda: g.buzz(a), 409)  # nothing playing
+    err(lambda: g.judge(a, True), 409)
+    g.next_round(a)
+    err(lambda: g.next_round(b), 409)
+    err(lambda: g.set_playlist(b, "y"), 409)
+
+
+def test_needs_playlist_and_solo_player_judges_self():
+    g = Game(FakeMusic(), Clock())
+    a = g.join("Solo")
+    err(lambda: g.next_round(a), 409)
+    g.set_playlist(a, "x")
+    g.next_round(a)
+    g.buzz(a)
+    assert g.state(a)["track"] == TRACK  # alone, so they need the answer to judge
+    g.judge(a, True)
+    assert g.state(a)["players"][0]["score"] == MAX_POINTS
+
+
+def test_pause_failure_does_not_break_buzz(setup):
+    g, music, _, a, b = setup
+    music.fail_pause = True
+    g.next_round(a)
+    g.buzz(b)
+    assert g.state(a)["phase"] == "buzzed"

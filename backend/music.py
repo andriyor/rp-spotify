@@ -1,0 +1,111 @@
+"""Plays tracks on the librespot device through the Spotify Web API."""
+
+import random
+import time
+
+import requests
+import spotipy
+from spotipy.oauth2 import SpotifyOauthError
+
+from game import GameError
+
+SPOTIFY_ERRORS = (spotipy.SpotifyException, SpotifyOauthError, requests.RequestException)
+
+
+def track_info(t: dict) -> dict:
+    return {
+        "name": t["name"],
+        "artists": ", ".join(a["name"] for a in t["artists"]),
+        "image": (t["album"]["images"] or [{}])[0].get("url"),
+        "uri": t["uri"],
+    }
+
+
+class SpotifyMusic:
+    def __init__(self, sp: spotipy.Spotify, device_name: str):
+        self.sp = sp
+        self.device_name = device_name.lower()
+        self.device_id: str | None = None
+        self.playlist_id: str | None = None
+        self.tracks: list[dict] | None = None  # None: playlist not readable, Spotify shuffles instead
+        self.queue: list[dict] = []
+        self.last_uri: str | None = None
+
+    def _call(self, fn, *args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except SPOTIFY_ERRORS as e:
+            raise GameError(502, f"Spotify error: {getattr(e, 'msg', e)}") from e
+
+    def _device(self) -> str:
+        for d in self._call(self.sp.devices)["devices"]:
+            if self.device_name in d["name"].lower():
+                self.device_id = d["id"]
+                return d["id"]
+        raise GameError(
+            404,
+            f"Device matching '{self.device_name}' isn't visible to Spotify. Select it once from a Spotify app, then retry.",
+        )
+
+    def load(self, playlist_id: str) -> str:
+        name = self._call(self.sp.playlist, playlist_id, fields="name")["name"]
+        tracks: list[dict] | None = []
+        try:
+            page = self.sp.playlist_items(playlist_id, limit=50, additional_types=("track",))
+            while page:
+                for it in page["items"]:
+                    t = it.get("item") or it.get("track")  # field renamed to "item" in the Feb 2026 API
+                    if t and t.get("type") == "track" and not it.get("is_local") and t.get("uri"):
+                        tracks.append(t)
+                page = self.sp.next(page) if page.get("next") else None
+        except spotipy.SpotifyException as e:
+            # Tracks are only readable for playlists you own or collaborate on.
+            if e.http_status not in (403, 404):
+                raise GameError(502, f"Spotify error: {e.msg}") from e
+            tracks = None
+        except SPOTIFY_ERRORS as e:
+            raise GameError(502, f"Spotify error: {e}") from e
+        if tracks == []:
+            raise GameError(400, "This playlist has no playable tracks")
+        self.playlist_id, self.tracks, self.queue, self.last_uri = playlist_id, tracks, [], None
+        return name
+
+    def next_track(self) -> dict:
+        device = self._device()
+        if self.tracks:
+            if not self.queue:
+                self.queue = random.sample(self.tracks, len(self.tracks))  # no repeats until all were played
+            t = self.queue.pop()
+            self._call(self.sp.start_playback, device_id=device, uris=[t["uri"]])
+            self.last_uri = t["uri"]
+            return track_info(t)
+
+        context = f"spotify:playlist:{self.playlist_id}"
+        cur = self._call(self.sp.current_playback)
+        if cur and (cur.get("device") or {}).get("id") == device and (cur.get("context") or {}).get("uri") == context:
+            self._call(self.sp.next_track, device_id=device)
+        else:
+            self._call(self.sp.transfer_playback, device, force_play=False)
+            self._call(self.sp.shuffle, True, device_id=device)
+            self._call(self.sp.start_playback, device_id=device, context_uri=context)
+        # Spotify picked the track; read it back once the new one is playing.
+        for _ in range(12):
+            time.sleep(0.5)
+            cur = self._call(self.sp.current_playback)
+            item = (cur or {}).get("item")
+            if (
+                item
+                and item.get("type") == "track"
+                and item["uri"] != self.last_uri
+                and (cur.get("context") or {}).get("uri") == context
+                and cur.get("progress_ms", 0) < 10_000
+            ):
+                self.last_uri = item["uri"]
+                return track_info(item)
+        raise GameError(502, "Spotify didn't report the new track, try again")
+
+    def pause(self):
+        self._call(self.sp.pause_playback, device_id=self.device_id)
+
+    def resume(self):
+        self._call(self.sp.start_playback, device_id=self.device_id)

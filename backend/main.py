@@ -1,0 +1,120 @@
+import os
+import re
+
+import spotipy
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
+
+from game import Game, GameError
+from music import SpotifyMusic
+
+load_dotenv()
+
+SCOPE = "user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative"
+
+# Reads SPOTIPY_CLIENT_ID / SPOTIPY_CLIENT_SECRET / SPOTIPY_REDIRECT_URI from env.
+auth = SpotifyOAuth(
+    scope=SCOPE, cache_handler=CacheFileHandler(os.getenv("TOKEN_PATH", ".spotify_token")), open_browser=False
+)
+sp = spotipy.Spotify(auth_manager=auth)
+game = Game(SpotifyMusic(sp, os.getenv("DEVICE_NAME", "raspotify")))
+
+app = FastAPI()
+
+PLAYLIST_RE = re.compile(
+    r"^(?:spotify:playlist:|https?://open\.spotify\.com/(?:intl-[\w-]+/)?playlist/)([A-Za-z0-9]{22})(?:[/?#].*)?$"
+)
+
+
+def parse_playlist_id(url: str) -> str | None:
+    m = PLAYLIST_RE.match(url.strip())
+    return m.group(1) if m else None
+
+
+def spotify_ready() -> bool:
+    return bool(auth.validate_token(auth.cache_handler.get_cached_token()))
+
+
+def require_spotify():
+    if not spotify_ready():
+        raise HTTPException(503, "The server isn't logged in to Spotify")
+
+
+@app.exception_handler(GameError)
+def game_error(_: Request, e: GameError):
+    return JSONResponse({"detail": e.detail}, status_code=e.status)
+
+
+@app.get("/api/login")
+def login():
+    return RedirectResponse(auth.get_authorize_url())
+
+
+@app.get("/api/callback")
+def callback(code: str):
+    auth.get_access_token(code, as_dict=False, check_cache=False)
+    return RedirectResponse("/")
+
+
+class JoinRequest(BaseModel):
+    name: str
+
+
+class PlayerRequest(BaseModel):
+    player_id: str
+
+
+class PlaylistRequest(PlayerRequest):
+    url: str
+
+
+class JudgeRequest(PlayerRequest):
+    correct: bool
+
+
+@app.get("/api/state")
+def state(player_id: str | None = None):
+    return {**game.state(player_id), "spotify_ready": spotify_ready()}
+
+
+@app.post("/api/join")
+def join(req: JoinRequest):
+    return {"player_id": game.join(req.name)}
+
+
+@app.post("/api/playlist")
+def set_playlist(req: PlaylistRequest):
+    playlist_id = parse_playlist_id(req.url)
+    if not playlist_id:
+        raise HTTPException(400, "Not a Spotify playlist link")
+    require_spotify()
+    game.set_playlist(req.player_id, playlist_id)
+    return {"ok": True}
+
+
+@app.post("/api/next")
+def next_round(req: PlayerRequest):
+    require_spotify()
+    game.next_round(req.player_id)
+    return {"ok": True}
+
+
+@app.post("/api/buzz")
+def buzz(req: PlayerRequest):
+    game.buzz(req.player_id)
+    return {"ok": True}
+
+
+@app.post("/api/judge")
+def judge(req: JudgeRequest):
+    game.judge(req.player_id, req.correct)
+    return {"ok": True}
+
+
+# Built frontend (present in the Docker image); mounted last so /api routes win.
+if os.path.isdir("static"):
+    app.mount("/", StaticFiles(directory="static", html=True), name="static")

@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-8765}:8000"
+    env_file: backend/.env
+    environment:
+      # Spotify only allows http redirects to loopback IPs; log in once through an SSH tunnel (see README).
+      SPOTIPY_REDIRECT_URI: http://127.0.0.1:${PORT:-8765}/api/callback
+    volumes:
+      - spotify-data:/data
+    restart: unless-stopped
+
+volumes:
+  spotify-data:

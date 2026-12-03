@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { api, ApiError, pointsAt, type GameState, type Track } from './api'
+import './App.css'
+
+const ID_KEY = 'playerId'
+const POLL_MS = 1000
+
+export default function App() {
+  const [playerId, setPlayerId] = useState(() => localStorage.getItem(ID_KEY))
+  const [game, setGame] = useState<{ state: GameState; receivedAt: number } | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(() => performance.now())
+
+  const forget = useCallback(() => {
+    localStorage.removeItem(ID_KEY)
+    setPlayerId(null)
+  }, [])
+
+  const refresh = useCallback(async () => {
+    try {
+      const state = await api<GameState>(`/api/state?player_id=${encodeURIComponent(playerId ?? '')}`)
+      setGame({ state, receivedAt: performance.now() })
+      if (playerId && !state.joined) forget() // server restarted: join again
+    } catch {
+      // keep the last state; the next poll retries
+    }
+  }, [playerId, forget])
+
+  useEffect(() => {
+    const first = setTimeout(refresh, 0)
+    const id = setInterval(refresh, POLL_MS)
+    return () => {
+      clearTimeout(first)
+      clearInterval(id)
+    }
+  }, [refresh])
+
+  const playing = game?.state.phase === 'playing'
+  useEffect(() => {
+    if (!playing) return
+    const id = setInterval(() => setNow(performance.now()), 200)
+    return () => clearInterval(id)
+  }, [playing])
+
+  async function act(path: string, body: object = {}): Promise<boolean> {
+    setBusy(true)
+    setError('')
+    try {
+      await api(path, { player_id: playerId, ...body })
+      return true
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) forget()
+      else setError((e as Error).message)
+      return false
+    } finally {
+      setBusy(false)
+      refresh()
+    }
+  }
+
+  async function join(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError('')
+    try {
+      const name = String(new FormData(e.currentTarget).get('name'))
+      const { player_id } = await api<{ player_id: string }>('/api/join', { name })
+      localStorage.setItem(ID_KEY, player_id)
+      setPlayerId(player_id)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
+  async function setPlaylist(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    if (await act('/api/playlist', { url: String(new FormData(form).get('url')) })) form.reset()
+  }
+
+  if (!game) return <main>Loading…</main>
+  const s = game.state
+
+  if (!playerId)
+    return (
+      <main>
+        <h1>Music guesser</h1>
+        <form onSubmit={join}>
+          <label htmlFor="name">Your name</label>
+          <input id="name" name="name" maxLength={20} required autoFocus />
+          <button type="submit">Join</button>
+        </form>
+        {error && <p role="alert" className="error">{error}</p>}
+      </main>
+    )
+
+  const elapsed = playing ? Math.min(s.elapsed + (now - game.receivedAt) / 1000, s.config.round_seconds) : s.elapsed
+  const points = pointsAt(elapsed, s.config)
+  const canJudge = !s.is_buzzer || s.players.length === 1
+  const between = s.phase === 'idle' || s.phase === 'revealed'
+
+  return (
+    <main>
+      <header>
+        <h1>Music guesser</h1>
+        <p className="muted">
+          {s.playlist ? `Playlist: ${s.playlist}` : 'No playlist yet'}
+          {s.round > 0 && ` · Round ${s.round}`}
+        </p>
+      </header>
+
+      {!s.spotify_ready && (
+        <p role="alert" className="error">
+          The server isn't logged in to Spotify. <a href="/api/login">Log in</a> (only works from 127.0.0.1).
+        </p>
+      )}
+
+      <section className="stage" aria-live="polite">
+        {s.phase === 'idle' && (
+          <>
+            <p>{s.playlist ? 'Ready when you are.' : 'Paste a playlist link below to start.'}</p>
+            {s.playlist && (
+              <button onClick={() => act('/api/next')} disabled={busy}>
+                {busy ? 'Starting…' : 'Play a song'}
+              </button>
+            )}
+          </>
+        )}
+
+        {s.phase === 'playing' && (
+          <>
+            <p className="timer">{Math.floor(elapsed)}s</p>
+            <p>
+              Worth <strong>{points}</strong> {points === 1 ? 'point' : 'points'}
+            </p>
+            <progress value={elapsed} max={s.config.round_seconds} aria-label="Time elapsed" />
+            <button className="buzz" onClick={() => act('/api/buzz')} disabled={busy || points === 0}>
+              I know it!
+            </button>
+          </>
+        )}
+
+        {s.phase === 'buzzed' && (
+          <>
+            <p>
+              {s.is_buzzer ? 'You' : s.buzzer} buzzed at {s.elapsed.toFixed(1)}s for <strong>{s.buzz_points}</strong>{' '}
+              {s.buzz_points === 1 ? 'point' : 'points'}.
+            </p>
+            {s.is_buzzer && !canJudge && <p className="big">Say your answer out loud!</p>}
+            {s.track && <TrackCard track={s.track} />}
+            {canJudge && (
+              <div className="row">
+                <button className="good" onClick={() => act('/api/judge', { correct: true })} disabled={busy}>
+                  Correct
+                </button>
+                <button className="bad" onClick={() => act('/api/judge', { correct: false })} disabled={busy}>
+                  Wrong
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {s.phase === 'revealed' && (
+          <>
+            <p className="big">
+              {s.result === 'correct' && `${s.buzzer} got it! +${s.buzz_points}`}
+              {s.result === 'wrong' && `${s.buzzer} was wrong. −1`}
+              {s.result === 'timeout' && 'Nobody got it.'}
+            </p>
+            {s.track && <TrackCard track={s.track} />}
+            <button onClick={() => act('/api/next')} disabled={busy}>
+              {busy ? 'Starting…' : 'Next song'}
+            </button>
+          </>
+        )}
+      </section>
+
+      {error && <p role="alert" className="error">{error}</p>}
+
+      <section>
+        <h2>Scores</h2>
+        <ol className="scores">
+          {s.players.map((p) => (
+            <li key={p.name} className={p.you ? 'you' : undefined}>
+              <span>
+                {p.name}
+                {p.you && ' (you)'}
+              </span>
+              <span>{p.score}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {between && (
+        <form onSubmit={setPlaylist}>
+          <label htmlFor="url">{s.playlist ? 'Change playlist' : 'Playlist link'}</label>
+          <input id="url" name="url" placeholder="https://open.spotify.com/playlist/…" required />
+          <button type="submit" disabled={busy}>
+            Use playlist
+          </button>
+        </form>
+      )}
+
+      <p className="muted small">
+        Points drop by 1 every {s.config.step_seconds}s. After {s.config.round_seconds}s nobody scores. A wrong answer
+        costs 1 point.
+      </p>
+    </main>
+  )
+}
+
+function TrackCard({ track }: { track: Track }) {
+  return (
+    <div className="track">
+      {track.image && <img src={track.image} alt="" />}
+      <div>
+        <strong>{track.name}</strong>
+        <span>{track.artists}</span>
+      </div>
+    </div>
+  )
+}
