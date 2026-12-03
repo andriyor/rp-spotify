@@ -7,7 +7,7 @@ plays from their phone at http://raspberrypi:8765.
 
 1. Everyone opens the page and joins with a name. Joining again with the same name keeps that score.
 2. Anyone pastes a playlist link and presses **Play a song**. The title stays hidden.
-3. Points start at 6 and drop by 1 every 5 seconds. After 30 seconds the song is revealed and nobody scores.
+3. Points start at 12 and drop by 1 every 5 seconds. After 60 seconds the song is revealed and nobody scores.
 4. Press **I know it!** to buzz. The first player to press wins the buzz, the music pauses, and that player says
    the answer out loud. The other players see the title and mark **Correct** (the buzzer gets the points) or
    **Wrong** (−1). If you're the only player, you judge yourself.

@@ -50,7 +50,7 @@ def err(fn, status):
 
 
 def test_points_at():
-    assert [points_at(s) for s in (0, 4.99, 5, 9.9, 10, 29.9, 30, 99)] == [MAX_POINTS, 6, 5, 5, 4, 1, 0, 0]
+    assert [points_at(s) for s in (0, 4.99, 5, 9.9, 10, 59.9, 60, 99)] == [MAX_POINTS, 12, 11, 11, 10, 1, 0, 0]
 
 
 def test_join_validates_and_rejoin_keeps_player():
@@ -79,12 +79,12 @@ def test_correct_guess_scores_points_at_buzz_time(setup):
     clock.t += 20  # time while answering doesn't count
     assert g.state(b)["track"] is None  # buzzer can't read the answer
     s = g.state(a)
-    assert s["track"] == TRACK and s["buzzer"] == "Bob" and s["buzz_points"] == 5 and s["elapsed"] == 7.3
+    assert s["track"] == TRACK and s["buzzer"] == "Bob" and s["buzz_points"] == 11 and s["elapsed"] == 7.3
     err(lambda: g.judge(b, True), 403)  # can't judge yourself
     g.judge(a, True)
     s = g.state(b)
     assert s["phase"] == "revealed" and s["result"] == "correct" and s["track"] == TRACK
-    assert s["players"][0] == {"name": "Bob", "score": 5, "you": True}
+    assert s["players"][0] == {"name": "Bob", "score": 11, "you": True}
     assert music.calls == ["load", "next", "pause", "resume"]
 
 

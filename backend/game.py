@@ -7,7 +7,7 @@ import uuid
 from typing import Protocol
 
 STEP_SECONDS = 5
-MAX_POINTS = 6
+MAX_POINTS = 12
 ROUND_SECONDS = STEP_SECONDS * MAX_POINTS  # points reach 0 here, so the round times out
 WRONG_PENALTY = 1
 
