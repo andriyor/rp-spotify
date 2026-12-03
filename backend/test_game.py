@@ -26,6 +26,13 @@ class FakeMusic:
     def resume(self):
         self.calls.append("resume")
 
+    def devices(self):
+        return [{"id": "pi", "name": "Pi", "type": "Speaker", "is_restricted": False}]
+
+    def select(self, device_id):
+        self.calls.append(f"select {device_id}")
+        return "Pi"
+
 
 class Clock:
     t = 100.0
@@ -199,3 +206,13 @@ def test_claim_sets_points_and_is_shown(setup, claim, expected):
     assert g.state(a)["players"][0] == {"name": "Bob", "score": expected, "you": False}
     g.next_round(a)
     assert g.state(a)["claim"] is None
+
+
+def test_set_device_between_rounds_only(setup):
+    g, music, _, a, b = setup
+    assert g.state(a)["device"] is None and g.devices()[0]["id"] == "pi"
+    g.set_device(a, "pi")
+    assert g.state(b)["device"] == {"id": "pi", "name": "Pi"} and "select pi" in music.calls
+    g.next_round(a)
+    err(lambda: g.set_device(a, "pi"), 409)
+    err(lambda: g.set_device("nope", "pi"), 401)

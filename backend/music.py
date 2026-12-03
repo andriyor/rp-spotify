@@ -25,7 +25,8 @@ class SpotifyMusic:
     def __init__(self, sp: spotipy.Spotify, device_name: str):
         self.sp = sp
         self.device_name = device_name.lower()
-        self.device_id: str | None = None
+        self.device_id: str | None = None  # device used for the current round (pause/resume target)
+        self.selected: dict | None = None  # {"id", "name"} picked by a player; None: match device_name
         self.playlist_id: str | None = None
         self.tracks: list[dict] | None = None  # None: playlist not readable, Spotify shuffles instead
         self.queue: list[dict] = []
@@ -37,8 +38,30 @@ class SpotifyMusic:
         except SPOTIFY_ERRORS as e:
             raise GameError(502, f"Spotify error: {getattr(e, 'msg', e)}") from e
 
+    def devices(self) -> list[dict]:
+        return [
+            {"id": d["id"], "name": d["name"], "type": d.get("type", ""), "is_restricted": bool(d.get("is_restricted"))}
+            for d in self._call(self.sp.devices)["devices"]
+            if d.get("id")  # restricted devices may come without an id and can't be targeted
+        ]
+
+    def select(self, device_id: str) -> str:
+        for d in self.devices():
+            if d["id"] == device_id:
+                if d["is_restricted"]:
+                    raise GameError(400, f"{d['name']} can't be controlled remotely")
+                self.selected = {"id": d["id"], "name": d["name"]}
+                return d["name"]
+        raise GameError(404, "That device isn't available any more. Refresh the list.")
+
     def _device(self) -> str:
-        for d in self._call(self.sp.devices)["devices"]:
+        devices = self._call(self.sp.devices)["devices"]
+        if self.selected:
+            if any(d.get("id") == self.selected["id"] for d in devices):
+                self.device_id = self.selected["id"]
+                return self.device_id
+            raise GameError(404, f"{self.selected['name']} is offline. Open Spotify on it or pick another speaker.")
+        for d in devices:
             if self.device_name in d["name"].lower():
                 self.device_id = d["id"]
                 return d["id"]

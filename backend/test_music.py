@@ -17,8 +17,15 @@ class FakeSp:
         self.items, self.forbidden, self.played, self.current = items or [], forbidden, [], None
         self.spotify_owned = spotify_owned
 
+    devs = [
+        {"id": "phone", "name": "iPhone", "type": "Smartphone"},
+        {"id": "pi", "name": "raspotify (raspberrypi)", "type": "Speaker"},
+        {"id": "tv", "name": "TV", "type": "TV", "is_restricted": True},
+        {"id": None, "name": "Hidden", "type": "Speaker", "is_restricted": True},
+    ]
+
     def devices(self):
-        return {"devices": [{"id": "phone", "name": "iPhone"}, {"id": "pi", "name": "raspotify (raspberrypi)"}]}
+        return {"devices": self.devs}
 
     def playlist(self, pid, fields=None):
         if self.spotify_owned:
@@ -34,7 +41,7 @@ class FakeSp:
         return {"items": self.items[2:], "next": None}
 
     def start_playback(self, device_id=None, uris=None, context_uri=None):
-        assert device_id == "pi"
+        self.device_used = device_id
         self.played.append(uris[0] if uris else context_uri)
         if context_uri:
             self.current = {"item": track(9), "context": {"uri": context_uri}, "device": {"id": "pi"}, "progress_ms": 300}
@@ -90,3 +97,25 @@ def test_empty_playlist_and_missing_device():
     with pytest.raises(GameError) as e:
         m.next_track()
     assert e.value.status == 404
+
+
+def test_device_list_and_selection():
+    sp = FakeSp([{"item": track(1)}])
+    m = SpotifyMusic(sp, "raspotify")
+    assert [d["id"] for d in m.devices()] == ["phone", "pi", "tv"]  # no-id devices are dropped
+    m.load(PID)
+    m.next_track()
+    assert sp.device_used == "pi"  # default: matched by name
+    with pytest.raises(GameError) as e:
+        m.select("tv")
+    assert e.value.status == 400
+    with pytest.raises(GameError) as e:
+        m.select("gone")
+    assert e.value.status == 404
+    assert m.select("phone") == "iPhone"
+    m.next_track()
+    assert sp.device_used == "phone"
+    sp.devs = [d for d in sp.devs if d["id"] != "phone"]  # phone app closed
+    with pytest.raises(GameError) as e:
+        m.next_track()
+    assert e.value.status == 404 and "iPhone is offline" in e.value.detail

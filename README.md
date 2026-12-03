@@ -17,6 +17,9 @@ plays from their phone at http://raspberrypi:8765.
    given up, the song is revealed with no points.
 
 **New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
+**Speaker** (shown between rounds) lists the Spotify Connect devices on the account and plays the game on the one
+you pick; the Pi is the default. Phones and computers only appear while their Spotify app is open, and their
+Spotify app shows the song title, so a speaker keeps the answer hidden.
 Game state lives in memory, so restarting the container also starts over, and players have to join again.
 
 ## Setup

@@ -28,6 +28,8 @@ def claim_points(points: int, claim: Claim) -> int:
 
 class Music(Protocol):
     def load(self, playlist_id: str) -> str: ...
+    def devices(self) -> list[dict]: ...
+    def select(self, device_id: str) -> str: ...
     def next_track(self) -> dict: ...
     def pause(self) -> None: ...
     def resume(self) -> None: ...
@@ -58,6 +60,7 @@ class Game:
         self.result: str | None = None  # correct | wrong | timeout | passed
         self.passed: set[str] = set()  # players who pressed "I don't know" this round
         self.claim: Claim | None = None  # what the buzzer says they know
+        self.device: dict | None = None  # {"id", "name"} picked by a player; None: the default speaker
 
     def _tick(self):
         if self.phase == "playing" and self.clock() - self.started_at >= ROUND_SECONDS:
@@ -93,6 +96,17 @@ class Game:
                 raise GameError(409, "Wait for the round to finish")
             self.playlist = self.music.load(playlist_id)
             self.phase, self.track, self.result, self.buzzer = "idle", None, None, None
+
+    def devices(self) -> list[dict]:
+        return self.music.devices()  # read-only, so no need to hold the game lock
+
+    def set_device(self, pid: str, device_id: str):
+        with self.lock:
+            self._tick()
+            self._check_player(pid)
+            if self.phase in ("playing", "buzzed"):
+                raise GameError(409, "Wait for the round to finish")
+            self.device = {"id": device_id, "name": self.music.select(device_id)}
 
     def new_game(self, pid: str):
         """Zero every score and the round counter; players and playlist stay."""
@@ -173,6 +187,7 @@ class Game:
                 "you_passed": pid in self.passed,
                 "buzz_points": self.buzz_points,
                 "claim": self.claim,
+                "device": self.device,
                 "result": self.result,
                 "track": None if hidden else self.track,
                 "joined": pid in self.players,

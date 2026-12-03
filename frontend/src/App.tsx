@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, CLAIM_TEXT, claimPoints, pointsAt, type Claim, type GameState, type Track } from './api'
+import { api, ApiError, CLAIM_TEXT, claimPoints, pointsAt, type Claim, type Device, type GameState, type Track } from './api'
 import './App.css'
 
 const ID_KEY = 'playerId'
@@ -261,6 +261,10 @@ export default function App() {
       )}
 
       {between && (
+        <DevicePicker current={s.device} busy={busy} onSelect={(device_id) => act('/api/device', { device_id })} />
+      )}
+
+      {between && (
         <form onSubmit={setPlaylist}>
           <label htmlFor="url">{s.playlist ? 'Change playlist' : 'Playlist link'}</label>
           <input id="url" name="url" placeholder="https://open.spotify.com/playlist/…" required />
@@ -287,5 +291,77 @@ function TrackCard({ track }: { track: Track }) {
         <span>{track.artists}</span>
       </div>
     </div>
+  )
+}
+
+function DevicePicker({
+  current,
+  busy,
+  onSelect,
+}: {
+  current: GameState['device']
+  busy: boolean
+  onSelect: (deviceId: string) => Promise<boolean>
+}) {
+  const [devices, setDevices] = useState<Device[] | null>(null)
+  const [error, setError] = useState('')
+
+  async function load() {
+    setError('')
+    try {
+      setDevices((await api<{ devices: Device[] }>('/api/devices')).devices)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <section>
+      <h2>Speaker</h2>
+      <p className="speaker">
+        Playing on <strong>{current?.name ?? 'the Pi (default)'}</strong>
+      </p>
+      {devices === null ? (
+        <button className="secondary" onClick={load}>
+          Change speaker
+        </button>
+      ) : (
+        <div className="devices">
+          {devices.length === 0 && (
+            <p className="muted">No devices found. Open Spotify on the device you want, then refresh.</p>
+          )}
+          {devices.map((d) => (
+            <button
+              key={d.id}
+              className="secondary"
+              disabled={busy || d.is_restricted || d.id === current?.id}
+              onClick={async () => {
+                if (await onSelect(d.id)) setDevices(null)
+              }}
+            >
+              {d.name}
+              <small>
+                {d.type}
+                {d.is_restricted && ' · can’t be controlled'}
+                {d.id === current?.id && ' · current'}
+              </small>
+            </button>
+          ))}
+          <div className="row">
+            <button className="secondary" onClick={load}>
+              Refresh
+            </button>
+            <button className="secondary" onClick={() => setDevices(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </section>
   )
 }

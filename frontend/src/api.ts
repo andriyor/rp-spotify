@@ -1,6 +1,7 @@
 export type Track = { name: string; artists: string; image: string | null; uri: string }
 export type Player = { name: string; score: number; you: boolean }
 export type Claim = 'title' | 'artist' | 'both'
+export type Device = { id: string; name: string; type: string; is_restricted: boolean }
 
 export type GameState = {
   phase: 'idle' | 'playing' | 'buzzed' | 'revealed'
@@ -13,6 +14,7 @@ export type GameState = {
   you_passed: boolean
   buzz_points: number
   claim: Claim | null
+  device: { id: string; name: string } | null
   result: 'correct' | 'wrong' | 'timeout' | 'passed' | null
   track: Track | null
   joined: boolean

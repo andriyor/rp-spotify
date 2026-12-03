@@ -72,6 +72,10 @@ class PlaylistRequest(PlayerRequest):
     url: str
 
 
+class DeviceRequest(PlayerRequest):
+    device_id: str
+
+
 class BuzzRequest(PlayerRequest):
     claim: Claim
 
@@ -104,6 +108,19 @@ def set_playlist(req: PlaylistRequest):
 def next_round(req: PlayerRequest):
     require_spotify()
     game.next_round(req.player_id)
+    return {"ok": True}
+
+
+@app.get("/api/devices")
+def devices():
+    require_spotify()
+    return {"devices": game.devices()}
+
+
+@app.post("/api/device")
+def set_device(req: DeviceRequest):
+    require_spotify()
+    game.set_device(req.player_id, req.device_id)
     return {"ok": True}
 
 
