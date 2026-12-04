@@ -1,0 +1,159 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Annotation, LyricsData } from '../api'
+import { Card } from './ui'
+
+// Highlight a line slightly early: the eye reads ahead of the voice.
+const LEAD_MS = 300
+// After a manual scroll, leave the page alone this long before following the song again.
+const USER_SCROLL_PAUSE_MS = 5000
+
+function currentLine(data: LyricsData, positionMs: number): number {
+  if (!data.synced) return -1
+  let current = -1
+  data.lines.forEach((line, i) => {
+    if (line.t_ms !== null && line.t_ms <= positionMs + LEAD_MS) current = i
+  })
+  return current
+}
+
+function Notes({ notes, empty }: { notes: Annotation[]; empty: string }) {
+  if (notes.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>
+  return (
+    <div className="flex flex-col gap-3">
+      {notes.map((n) => (
+        <div key={`${n.id}-${n.start}`} className="flex flex-col gap-1">
+          <p className="text-sm leading-relaxed whitespace-pre-line text-zinc-200">{n.text}</p>
+          {n.url && (
+            <a href={n.url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
+              On Genius
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Lyrics({ data, positionMs }: { data: LyricsData; positionMs: number }) {
+  const [pinned, setPinned] = useState<number | null>(null)
+  const lineRefs = useRef<(HTMLElement | null)[]>([])
+  const lastUserScroll = useRef(0)
+  const current = currentLine(data, positionMs)
+
+  const notesByLine = useMemo(() => {
+    const map = new Map<number, Annotation[]>()
+    for (const a of data.annotations)
+      for (let i = a.start; i <= a.end; i++) map.set(i, [...(map.get(i) ?? []), a])
+    return map
+  }, [data])
+
+  useEffect(() => {
+    const mark = () => (lastUserScroll.current = Date.now())
+    window.addEventListener('wheel', mark, { passive: true })
+    window.addEventListener('touchmove', mark, { passive: true })
+    return () => {
+      window.removeEventListener('wheel', mark)
+      window.removeEventListener('touchmove', mark)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (current < 0 || Date.now() - lastUserScroll.current < USER_SCROLL_PAUSE_MS) return
+    lineRefs.current[current]?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [current])
+
+  const focus = pinned ?? current
+  const focusNotes = useMemo(() => (focus >= 0 ? (notesByLine.get(focus) ?? []) : []), [focus, notesByLine])
+  // Keep the last explanation up between annotated lines instead of blanking the panel every line.
+  // The parent keys this component by track, so a new song starts empty.
+  const [lastNotes, setLastNotes] = useState<Annotation[]>([])
+  if (focusNotes.length > 0 && focusNotes !== lastNotes) setLastNotes(focusNotes)
+  const panelNotes = pinned !== null || focusNotes.length > 0 ? focusNotes : lastNotes
+  const hasNotes = data.annotations.length > 0
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+      <Card className="flex flex-col gap-4">
+        {data.description && (
+          <details className="rounded-2xl bg-white/5 px-4 py-3 text-sm ring-1 ring-white/10">
+            <summary className="cursor-pointer font-semibold text-zinc-300">About the song</summary>
+            <p className="mt-2 leading-relaxed whitespace-pre-line text-zinc-400">{data.description}</p>
+          </details>
+        )}
+
+        {data.lines.length === 0 ? (
+          <p className="text-zinc-400">No lyrics found for this song.</p>
+        ) : (
+          <div className="lyrics flex flex-col gap-1">
+            {!data.synced && <p className="mb-2 text-xs text-zinc-500">These lyrics aren’t synced to the song.</p>}
+            {data.lines.map((line, i) => {
+              const notes = notesByLine.get(i)
+              const tone =
+                i === current
+                  ? 'text-white font-semibold'
+                  : current >= 0 && i < current
+                    ? 'text-zinc-500'
+                    : 'text-zinc-300'
+              const text = line.text || '♪'
+              return (
+                <div key={i} ref={(el) => void (lineRefs.current[i] = el)}>
+                  {notes ? (
+                    <button
+                      type="button"
+                      aria-expanded={pinned === i}
+                      onClick={() => setPinned(pinned === i ? null : i)}
+                      className={`text-left text-lg leading-snug underline decoration-fuchsia-400/60 decoration-dotted underline-offset-4 transition ${tone} ${pinned === i ? 'rounded bg-fuchsia-400/10' : ''}`}
+                    >
+                      {text}
+                    </button>
+                  ) : (
+                    <p className={`text-lg leading-snug transition ${tone}`}>{text}</p>
+                  )}
+                  {pinned === i && notes && (
+                    <div className="my-2 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10 lg:hidden">
+                      <Notes notes={notes} empty="" />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {data.other_notes.length > 0 && (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-zinc-400">
+              More notes ({data.other_notes.length}) that didn’t match a line
+            </summary>
+            <div className="mt-2 flex flex-col gap-3">
+              {data.other_notes.map((n) => (
+                <div key={n.id}>
+                  <p className="text-zinc-300 italic">“{n.fragment}”</p>
+                  <p className="leading-relaxed whitespace-pre-line text-zinc-400">{n.text}</p>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+
+        {data.genius_url && (
+          <a href={data.genius_url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
+            This song on Genius
+          </a>
+        )}
+      </Card>
+
+      <Card className="sticky top-6 hidden flex-col gap-3 lg:flex">
+        <h2 className="text-sm font-semibold text-zinc-400">What it means</h2>
+        <Notes
+          notes={panelNotes}
+          empty={
+            hasNotes
+              ? 'Underlined lines have a Genius explanation. It shows here when the line plays, or tap one.'
+              : 'No Genius explanations for this song.'
+          }
+        />
+      </Card>
+    </div>
+  )
+}

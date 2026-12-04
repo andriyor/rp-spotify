@@ -137,3 +137,45 @@ class SpotifyMusic:
 
     def resume(self):
         self._call(self.sp.start_playback, device_id=self.device_id)
+
+    # The "Now playing" tab: follows and controls whatever the account plays, on any device.
+
+    def now_playing(self) -> dict:
+        p = self._call(self.sp.current_playback) or {}
+        item = p.get("item") if p.get("currently_playing_type", "track") == "track" else None
+        device = p.get("device") or {}
+        return {
+            "is_playing": bool(p.get("is_playing")),
+            "progress_ms": p.get("progress_ms") or 0,
+            "device": {"id": device["id"], "name": device["name"]} if device.get("id") else None,
+            "track": item
+            and {
+                "id": item["id"],
+                "name": item["name"],
+                "artists": [a["name"] for a in item["artists"]],
+                "album": item["album"]["name"],
+                "image": (item["album"]["images"] or [{}])[0].get("url"),
+                "duration_ms": item["duration_ms"],
+            },
+        }
+
+    def track(self, track_id: str) -> dict:
+        t = self._call(self.sp.track, track_id)
+        return {
+            "artists": [a["name"] for a in t["artists"]],
+            "name": t["name"],
+            "album": t["album"]["name"],
+            "duration_ms": t["duration_ms"],
+        }
+
+    def play_pause(self):
+        if (self._call(self.sp.current_playback) or {}).get("is_playing"):
+            self._call(self.sp.pause_playback)
+        else:
+            self._call(self.sp.start_playback)
+
+    def skip(self, forward: bool):
+        self._call(self.sp.next_track if forward else self.sp.previous_track)
+
+    def transfer(self, device_id: str):
+        self._call(self.sp.transfer_playback, device_id, force_play=True)

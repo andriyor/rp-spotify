@@ -66,6 +66,12 @@ class Game:
         if self.phase == "playing" and self.clock() - self.started_at >= ROUND_SECONDS:
             self.phase, self.end_elapsed, self.result = "revealed", float(ROUND_SECONDS), "timeout"
 
+    def round_active(self) -> bool:
+        """A round whose answer isn't revealed yet: the Now playing tab must not show the song."""
+        with self.lock:
+            self._tick()
+            return self.phase in ("playing", "buzzed")
+
     def _check_player(self, pid: str):
         if pid not in self.players:
             raise GameError(401, "Join the game first")

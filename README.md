@@ -23,11 +23,18 @@ recently); if none is, Play asks you to pick a speaker. Phones and computers onl
 is open, and their Spotify app shows the song title, so a speaker keeps the answer hidden.
 Game state lives in memory, so restarting the container also starts over, and players have to join again.
 
+**Now playing** (the second tab) follows whatever the Spotify account plays, on any device: play/pause, skip, and
+moving playback to another Connect device. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
+Genius token, the Genius explanations of each line next to it as the line plays. During a round the tab hides the
+song so it can't give the answer away.
+
 ## Setup
 
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
    `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium.
 2. `cp backend/.env.example backend/.env` and fill in the client ID and secret.
+3. Optional: for Genius explanations in the Now playing tab, create a client at https://genius.com/api-clients
+   and put its client access token in `GENIUS_TOKEN`. Without it the tab shows lyrics only.
 
 ## Run
 

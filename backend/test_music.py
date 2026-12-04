@@ -122,3 +122,22 @@ def test_device_list_and_selection():
     with pytest.raises(GameError) as e:
         m.next_track()
     assert e.value.status == 404 and "iPhone is offline" in e.value.detail
+
+
+class PlaybackSp:
+    def __init__(self, playback):
+        self.playback = playback
+
+    def current_playback(self):
+        return self.playback
+
+
+def test_now_playing_track():
+    item = {"id": "x" * 22, "name": "T", "artists": [{"name": "A"}, {"name": "B"}], "album": {"name": "Al", "images": [{"url": "img"}]}, "duration_ms": 9000}
+    np = SpotifyMusic(PlaybackSp({"is_playing": True, "progress_ms": 1234, "device": {"id": "pi", "name": "Pi"}, "item": item})).now_playing()
+    assert np["track"]["artists"] == ["A", "B"] and np["progress_ms"] == 1234 and np["device"] == {"id": "pi", "name": "Pi"}
+
+
+def test_now_playing_podcast_or_nothing_has_no_track():
+    assert SpotifyMusic(PlaybackSp({"currently_playing_type": "episode", "item": {"id": "e"}})).now_playing()["track"] is None
+    assert SpotifyMusic(PlaybackSp(None)).now_playing() == {"is_playing": False, "progress_ms": 0, "device": None, "track": None}
