@@ -58,5 +58,5 @@ def test_requests_are_a_second_apart_and_results_cached():
 def test_network_errors_are_not_cached():
     http = FakeHttp([], fail=True)
     g, _ = make(http)
-    assert g.for_artist("Zero 7") == []
+    assert g.for_artist("Zero 7") is None
     assert g.cache == {}

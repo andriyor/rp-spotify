@@ -35,8 +35,8 @@ class Genres:
         r.raise_for_status()
         return r.json()
 
-    def for_artist(self, name: str) -> list[str]:
-        """Up to three of the artist's most-voted genres; [] if MusicBrainz doesn't know the artist."""
+    def for_artist(self, name: str) -> list[str] | None:
+        """Up to three of the artist's most-voted genres; [] if MusicBrainz doesn't know the artist, None if it failed."""
         key = normalize(name)
         if key in self.cache:
             self.cache.move_to_end(key)
@@ -52,7 +52,7 @@ class Genres:
                 ranked = sorted(full.get("genres", []), key=lambda g: -g.get("count", 0))
                 genres = [g["name"] for g in ranked[:TOP]]
         except (requests.RequestException, KeyError, ValueError):
-            return []  # not cached, so the next song by this artist tries again
+            return None  # not cached, so asking again retries
         self.cache[key] = genres
         if len(self.cache) > CACHE_SIZE:
             self.cache.popitem(last=False)

@@ -196,7 +196,10 @@ def get_lyrics(track_id: str):
 @app.get("/api/genres")
 def get_genres(artist: str = Query(min_length=1, max_length=200)):
     require_no_round()  # the artist's genres narrow down the answer
-    return {"genres": genres.for_artist(artist)}
+    found = genres.for_artist(artist)
+    if found is None:
+        raise HTTPException(502, "MusicBrainz didn't answer, try again")
+    return {"genres": found}
 
 
 @app.post("/api/player/{action}")

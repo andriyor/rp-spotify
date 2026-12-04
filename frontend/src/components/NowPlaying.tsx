@@ -21,6 +21,7 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   )
 }
 const TICK_MS = 200
+const GENRE_RETRY_MS = 5000
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -84,11 +85,16 @@ export function NowPlaying() {
   useEffect(() => {
     if (!artist) return
     let cancelled = false
-    api<{ genres: string[] }>(`/api/genres?artist=${encodeURIComponent(artist)}`)
-      .then((d) => !cancelled && setGenres({ artist, list: d.genres }))
-      .catch(() => {}) // genres are a nice-to-have; the bar works without them
+    let retry: ReturnType<typeof setTimeout>
+    const load = (triesLeft: number) =>
+      api<{ genres: string[] }>(`/api/genres?artist=${encodeURIComponent(artist)}`)
+        .then((d) => !cancelled && setGenres({ artist, list: d.genres }))
+        // MusicBrainz fails now and then; try again a few times, then go without genres.
+        .catch(() => !cancelled && triesLeft > 0 && (retry = setTimeout(() => load(triesLeft - 1), GENRE_RETRY_MS)))
+    void load(3)
     return () => {
       cancelled = true
+      clearTimeout(retry)
     }
   }, [artist])
   const shownGenres = genres && genres.artist === artist ? genres.list : []
@@ -159,7 +165,7 @@ export function NowPlaying() {
                 {np.hidden
                   ? 'The song shows up again once the answer is revealed'
                   : track
-                    ? `${track.artists.join(', ')} · ${track.album}`
+                    ? [track.artists.join(', '), track.album, track.year].filter(Boolean).join(' · ')
                     : 'Start Spotify on any device'}
               </p>
               {!np.hidden && shownGenres.length > 0 && (

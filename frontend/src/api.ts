@@ -57,6 +57,7 @@ export type NowPlayingTrack = {
   name: string
   artists: string[]
   album: string
+  year: string | null
   image: string | null
   duration_ms: number
 }

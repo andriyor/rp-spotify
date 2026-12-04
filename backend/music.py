@@ -154,6 +154,8 @@ class SpotifyMusic:
                 "name": item["name"],
                 "artists": [a["name"] for a in item["artists"]],
                 "album": item["album"]["name"],
+                # The album's release, so a remaster shows the remaster's year.
+                "year": (item["album"].get("release_date") or "")[:4] or None,
                 "image": (item["album"]["images"] or [{}])[0].get("url"),
                 "duration_ms": item["duration_ms"],
             },
