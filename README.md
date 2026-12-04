@@ -80,25 +80,25 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 
 ### Open source
 
-| App | Kind | Music | Players use | Spotify Premium | Self-hosted | Stars | Last update |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): guess the year, or title and artist | A paid plan for streaming services | Yes (Home Assistant) | 241 | Dec 2026 |
-| [Music Quiz](https://github.com/music-assistant/server/tree/dev/music_assistant/providers/music_quiz) | Music Assistant plugin (beta, in 2.10.15) | Full tracks from the Music Assistant library (Spotify, Jellyfin, local files…) on any of its speakers, or on every guest's phone | Own phone (QR join): multiple-choice song, timeline, title reveal, AI-worded trivia | Only if Spotify is the source | Yes (Music Assistant) | part of Music Assistant | Dec 2026 |
-| [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) | 18 | Jan 2022 |
-| [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) | 3 | Nov 2026 |
-| **spotify-guess** | Web app, local | Full tracks on any Spotify Connect device | Own phone: buzz Title / Artist / Both, others judge | Required | Yes (Docker) | 0 | Dec 2026 |
-| [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) | 0 | Apr 2025 |
+| App | Kind | Music | Players use | Spotify Premium | Self-hosted | License | Answers checked by | Stars | Last update |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): guess the year, or title and artist | A paid plan for streaming services | Yes (Home Assistant) | MIT | Automatic; players vote on close title answers | 241 | Dec 2026 |
+| [Music Quiz](https://github.com/music-assistant/server/tree/dev/music_assistant/providers/music_quiz) | Music Assistant plugin (beta, in 2.10.15) | Full tracks from the Music Assistant library (Spotify, Jellyfin, local files…) on any of its speakers, or on every guest's phone | Own phone (QR join): multiple-choice song, timeline, title reveal, AI-worded trivia | Only if Spotify is the source | Yes (Music Assistant) | Apache-2.0 | Automatic | part of Music Assistant | Dec 2026 |
+| [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) | GPL-3.0 | Out loud, after the buzz | 18 | Jan 2022 |
+| [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) | None stated | Automatic | 3 | Nov 2026 |
+| **spotify-guess** | Web app, local | Full tracks on any Spotify Connect device | Own phone: buzz Title / Artist / Both, others judge | Required | Yes (Docker) | None yet | The other players, Correct or Wrong | 0 | Dec 2026 |
+| [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) | None stated | Players, against the card | 0 | Apr 2025 |
 
 ### Commercial apps
 
-| App | Kind | Music | Players use | Spotify Premium | Cost | Last update |
-| --- | --- | --- | --- | --- | --- | --- |
-| [BuzzerQuiz](https://apps.apple.com/app/id6757232157) | Phone app, local | Your Spotify playlists on a speaker | Own phone as a buzzer, fastest answers out loud to the host | Required for music | Free | Jun 2026 |
-| [Buzzer Connect](https://apps.apple.com/app/id6483760381) | Phone app, local | Spotify, controlled from the app | Own phone as a buzzer | Required | Free | Apr 2026 |
-| [Tapzz](https://apps.apple.com/app/id6754511325) (was Spotiguess) | Phone app, online and local | Short clips; Spotify optional for your own playlists | Pick the title from choices, or shout it out in the same room | Not stated | Free, subscription for unlimited quizzes | Nov 2026 |
-| [Song Trivia](https://songtrivia.io/) | Web app and phone app, online | 10 s clips from its own catalogue | Own browser, join by code: pick the title from 4 choices, or type it | No, no account needed | Free; Premium subscription in the app | 2026 (site) |
-| [SongPop Party](https://apps.apple.com/app/id1551639567) | Game, online and local (Gameloft) | Its own licensed catalogue | Up to 8 players, multiple choice | No | Not stated | Oct 2026 |
-| [Music Roulette](https://apps.apple.com/app/id1086459730) | Phone app | Spotify | Guess which friend added each song to a shared playlist | Required | Free | Jul 2021 |
+| App | Kind | Music | Players use | Spotify Premium | Answers checked by | Cost | Last update |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [BuzzerQuiz](https://apps.apple.com/app/id6757232157) | Phone app, local | Your Spotify playlists on a speaker | Own phone as a buzzer, fastest answers out loud to the host | Required for music | The host, out loud | Free | Jun 2026 |
+| [Buzzer Connect](https://apps.apple.com/app/id6483760381) | Phone app, local | Spotify, controlled from the app | Own phone as a buzzer | Required | Out loud, after the buzz | Free | Apr 2026 |
+| [Tapzz](https://apps.apple.com/app/id6754511325) (was Spotiguess) | Phone app, online and local | Short clips; Spotify optional for your own playlists | Pick the title from choices, or shout it out in the same room | Not stated | Automatic, or out loud in the same room | Free, subscription for unlimited quizzes | Nov 2026 |
+| [Song Trivia](https://songtrivia.io/) | Web app and phone app, online | 10 s clips from its own catalogue | Own browser, join by code: pick the title from 4 choices, or type it | No, no account needed | Automatic | Free; Premium subscription in the app | 2026 (site) |
+| [SongPop Party](https://apps.apple.com/app/id1551639567) | Game, online and local (Gameloft) | Its own licensed catalogue | Up to 8 players, multiple choice | No | Automatic | Not stated | Oct 2026 |
+| [Music Roulette](https://apps.apple.com/app/id1086459730) | Phone app | Spotify | Guess which friend added each song to a shared playlist | Required | Automatic | Free | Jul 2021 |
 
 Stars and last update are as of December 2026. Last update is the latest commit for open-source projects
 and the latest App Store release for commercial apps (the site's copyright year for Song Trivia). The
