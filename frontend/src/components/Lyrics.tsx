@@ -143,7 +143,7 @@ export function Lyrics({ data, positionMs }: { data: LyricsData; positionMs: num
         )}
       </Card>
 
-      <Card className="sticky top-6 hidden flex-col gap-3 lg:flex">
+      <Card className="sticky top-52 hidden max-h-[calc(100dvh-14rem)] flex-col gap-3 overflow-y-auto lg:flex">
         <h2 className="text-sm font-semibold text-zinc-400">What it means</h2>
         <Notes
           notes={panelNotes}

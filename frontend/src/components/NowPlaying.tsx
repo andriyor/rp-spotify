@@ -7,15 +7,15 @@ import { Button, Card, ErrorBox } from './ui'
 const POLL_MS = 1500
 // Drawn icons: the ⏮ ⏭ characters are missing from many fonts.
 const ICONS = {
-  previous: 'M6 5h2v14H6zM20 5v14L9 12z',
-  next: 'M16 5h2v14h-2zM4 5v14l11-7z',
+  previous: 'M5 5h2v14H5zM19 5v14L8 12z',
+  next: 'M17 5h2v14h-2zM5 5v14l11-7z',
   play: 'M7 4v16l13-8z',
   pause: 'M6 5h4v14H6zm8 0h4v14h-4z',
 }
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="mx-auto size-5 fill-current">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-current">
       <path d={ICONS[name]} />
     </svg>
   )
@@ -112,60 +112,55 @@ export function NowPlaying() {
       )}
       {error && <ErrorBox message={error} />}
 
-      {np?.hidden && (
-        <Card>
-          <p className="font-semibold">A round is in progress</p>
-          <p className="text-sm text-zinc-400">The song and its lyrics show up again once the answer is revealed.</p>
-        </Card>
-      )}
-
-      {shown && (
-        <Card className="flex flex-col gap-4">
-          <div className="flex items-center gap-4">
+      {np && (
+        // Stays at the top while the lyrics scroll under it.
+        <Card className="sticky top-2 z-10 flex flex-col gap-3 bg-zinc-900! p-3" pad={false}>
+          <div className="flex items-center gap-3">
             {track?.image ? (
-              <img src={track.image} alt="" className="size-20 shrink-0 rounded-2xl object-cover" />
+              <img src={track.image} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
             ) : (
-              <div className="size-20 shrink-0 rounded-2xl bg-white/5" />
+              <div className="size-12 shrink-0 rounded-xl bg-white/5" />
             )}
-            <div className="min-w-0">
-              <p className="truncate text-xl font-bold">{track?.name ?? 'Nothing playing'}</p>
-              <p className="truncate text-zinc-400">{track ? track.artists.join(', ') : 'Start Spotify on any device'}</p>
-              {track && <p className="truncate text-sm text-zinc-500">{track.album}</p>}
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">
+                {np.hidden ? 'A round is in progress' : (track?.name ?? 'Nothing playing')}
+              </p>
+              <p className="truncate text-sm text-zinc-400">
+                {np.hidden
+                  ? 'The song shows up again once the answer is revealed'
+                  : track
+                    ? `${track.artists.join(', ')} · ${track.album}`
+                    : 'Start Spotify on any device'}
+              </p>
             </div>
+            {shown && (
+              <div className="flex shrink-0 gap-1">
+                <Button variant="ghost" className="grid size-10 place-items-center p-0!" disabled={busy} onClick={() => act('/api/player/previous')} aria-label="Previous">
+                  <Icon name="previous" />
+                </Button>
+                <Button className="grid size-10 place-items-center p-0!" disabled={busy} onClick={() => act('/api/player/play-pause')} aria-label={shown.is_playing ? 'Pause' : 'Play'}>
+                  <Icon name={shown.is_playing ? 'pause' : 'play'} />
+                </Button>
+                <Button variant="ghost" className="grid size-10 place-items-center p-0!" disabled={busy} onClick={() => act('/api/player/next')} aria-label="Next">
+                  <Icon name="next" />
+                </Button>
+              </div>
+            )}
           </div>
 
           {track && (
-            <div className="flex flex-col gap-1">
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-emerald-400"
-                  style={{ width: `${(100 * position) / track.duration_ms}%` }}
-                />
+            <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums">
+              <span>{clock(position)}</span>
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-emerald-400" style={{ width: `${(100 * position) / track.duration_ms}%` }} />
               </div>
-              <div className="flex justify-between text-xs text-zinc-500 tabular-nums">
-                <span>{clock(position)}</span>
-                <span>{clock(track.duration_ms)}</span>
-              </div>
+              <span>{clock(track.duration_ms)}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
-            <Button variant="ghost" disabled={busy} onClick={() => act('/api/player/previous')} aria-label="Previous">
-              <Icon name="previous" />
-            </Button>
-            <Button disabled={busy} onClick={() => act('/api/player/play-pause')} aria-label={shown.is_playing ? 'Pause' : 'Play'}>
-              <Icon name={shown.is_playing ? 'pause' : 'play'} />
-            </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => act('/api/player/next')} aria-label="Next">
-              <Icon name="next" />
-            </Button>
-          </div>
-
-          <DevicePicker
-            current={shown.device}
-            busy={busy}
-            onSelect={(deviceId) => act('/api/transfer', { device_id: deviceId })}
-          />
+          {shown && (
+            <DevicePicker current={shown.device} busy={busy} onSelect={(deviceId) => act('/api/transfer', { device_id: deviceId })} />
+          )}
         </Card>
       )}
 
