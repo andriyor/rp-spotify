@@ -164,7 +164,7 @@ for private use with your own account; don't run it publicly or for a business.
 
 ### Now playing
 
-- [ ] Seek: tap a lyric line or the progress bar to jump there.
+- [x] Seek: tap a lyric line or the progress bar to jump there.
 - [ ] Volume, shuffle and repeat controls, and a view of the queue.
 - [ ] Start something from the tab (search, or pick one of your playlists) instead of only following what plays.
 - [ ] A timing offset per song, for LRCLIB lyrics that run early or late.

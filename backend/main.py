@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
 from game import Claim, Game, GameError
@@ -98,6 +98,10 @@ class JudgeRequest(PlayerRequest):
 
 class TransferRequest(BaseModel):
     device_id: str
+
+
+class SeekRequest(BaseModel):
+    position_ms: int = Field(ge=0)
 
 
 @app.get("/api/state")
@@ -195,6 +199,14 @@ def player(action: Literal["play-pause", "next", "previous"]):
         music.play_pause()
     else:
         music.skip(forward=action == "next")
+    return {"ok": True}
+
+
+@app.post("/api/seek")
+def seek(req: SeekRequest):
+    require_spotify()
+    require_no_round()
+    music.seek(req.position_ms)
     return {"ok": True}
 
 

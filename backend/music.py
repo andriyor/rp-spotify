@@ -177,5 +177,8 @@ class SpotifyMusic:
     def skip(self, forward: bool):
         self._call(self.sp.next_track if forward else self.sp.previous_track)
 
+    def seek(self, position_ms: int):
+        self._call(self.sp.seek_track, position_ms)
+
     def transfer(self, device_id: str):
         self._call(self.sp.transfer_playback, device_id, force_play=True)

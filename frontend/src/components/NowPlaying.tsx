@@ -34,6 +34,8 @@ export function NowPlaying() {
   const [loggedOut, setLoggedOut] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Where the progress slider is while it's being dragged; sent to Spotify on release.
+  const [dragMs, setDragMs] = useState<number | null>(null)
   // The last finished lookup; a different track id than the playing one means it's still loading.
   const [lyrics, setLyrics] = useState<{ trackId: string; data: LyricsData | null; error: string } | null>(null)
 
@@ -88,6 +90,19 @@ export function NowPlaying() {
     } finally {
       setBusy(false)
     }
+  }
+
+  async function seek(ms: number) {
+    // Show the new position straight away; Spotify can report the old one for a moment.
+    setNp((cur) => (cur && !cur.hidden ? { ...cur, progress_ms: ms } : cur))
+    setReceivedAt(performance.now())
+    await act('/api/seek', { position_ms: Math.max(0, Math.round(ms)) })
+  }
+
+  function commitDrag() {
+    if (dragMs === null) return
+    void seek(dragMs)
+    setDragMs(null)
   }
 
   // Spotify reports the position at poll time; count forward from there so lyrics move smoothly.
@@ -150,10 +165,22 @@ export function NowPlaying() {
 
           {track && (
             <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums">
-              <span>{clock(position)}</span>
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-emerald-400" style={{ width: `${(100 * position) / track.duration_ms}%` }} />
-              </div>
+              <span>{clock(dragMs ?? position)}</span>
+              <input
+                type="range"
+                min={0}
+                max={track.duration_ms}
+                step={1000}
+                value={dragMs ?? position}
+                disabled={busy}
+                aria-label="Position in the song"
+                aria-valuetext={clock(dragMs ?? position)}
+                onChange={(e) => setDragMs(Number(e.target.value))}
+                onPointerUp={commitDrag}
+                onKeyUp={commitDrag}
+                onBlur={commitDrag}
+                className="h-1 flex-1 cursor-pointer accent-emerald-400"
+              />
               <span>{clock(track.duration_ms)}</span>
             </div>
           )}
@@ -170,7 +197,7 @@ export function NowPlaying() {
       {shown && track && lyrics?.trackId === track.id && (
         <>
           {lyrics.error && <ErrorBox message={lyrics.error} />}
-          {lyrics.data && <Lyrics key={track.id} data={lyrics.data} positionMs={position} />}
+          {lyrics.data && <Lyrics key={track.id} data={lyrics.data} positionMs={position} onSeek={seek} />}
         </>
       )}
     </main>

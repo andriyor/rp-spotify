@@ -34,7 +34,15 @@ function Notes({ notes, empty }: { notes: Annotation[]; empty: string }) {
   )
 }
 
-export function Lyrics({ data, positionMs }: { data: LyricsData; positionMs: number }) {
+export function Lyrics({
+  data,
+  positionMs,
+  onSeek,
+}: {
+  data: LyricsData
+  positionMs: number
+  onSeek: (ms: number) => void
+}) {
   const [pinned, setPinned] = useState<number | null>(null)
   const lineRefs = useRef<(HTMLElement | null)[]>([])
   const lastUserScroll = useRef(0)
@@ -97,12 +105,16 @@ export function Lyrics({ data, positionMs }: { data: LyricsData; positionMs: num
               const text = line.text || '♪'
               return (
                 <div key={i} ref={(el) => void (lineRefs.current[i] = el)}>
-                  {notes ? (
+                  {notes || line.t_ms !== null ? (
+                    // Tapping a synced line jumps the song there; an underlined line also pins its explanation.
                     <button
                       type="button"
-                      aria-expanded={pinned === i}
-                      onClick={() => setPinned(pinned === i ? null : i)}
-                      className={`text-left text-lg leading-snug underline decoration-fuchsia-400/60 decoration-dotted underline-offset-4 transition ${tone} ${pinned === i ? 'rounded bg-fuchsia-400/10' : ''}`}
+                      aria-expanded={notes ? pinned === i : undefined}
+                      onClick={() => {
+                        if (line.t_ms !== null) onSeek(line.t_ms)
+                        setPinned(notes && pinned !== i ? i : null)
+                      }}
+                      className={`text-left text-lg leading-snug transition hover:text-white ${tone} ${notes ? 'underline decoration-fuchsia-400/60 decoration-dotted underline-offset-4' : ''} ${pinned === i ? 'rounded bg-fuchsia-400/10' : ''}`}
                     >
                       {text}
                     </button>
@@ -149,7 +161,7 @@ export function Lyrics({ data, positionMs }: { data: LyricsData; positionMs: num
           notes={panelNotes}
           empty={
             hasNotes
-              ? 'Underlined lines have a Genius explanation. It shows here when the line plays, or tap one.'
+              ? 'Underlined lines have a Genius explanation. It shows here when the line plays, or tap one. Tapping any line jumps the song there.'
               : 'No Genius explanations for this song.'
           }
         />
