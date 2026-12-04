@@ -78,6 +78,21 @@ export function NowPlaying() {
     }
   }, [trackId])
 
+  // Genres describe the artist (MusicBrainz has few per song), so look them up per first artist.
+  const artist = track?.artists[0] ?? null
+  const [genres, setGenres] = useState<{ artist: string; list: string[] } | null>(null)
+  useEffect(() => {
+    if (!artist) return
+    let cancelled = false
+    api<{ genres: string[] }>(`/api/genres?artist=${encodeURIComponent(artist)}`)
+      .then((d) => !cancelled && setGenres({ artist, list: d.genres }))
+      .catch(() => {}) // genres are a nice-to-have; the bar works without them
+    return () => {
+      cancelled = true
+    }
+  }, [artist])
+  const shownGenres = genres && genres.artist === artist ? genres.list : []
+
   async function act(path: string, body: object = {}): Promise<boolean> {
     setBusy(true)
     try {
@@ -132,9 +147,9 @@ export function NowPlaying() {
         <Card className="sticky top-2 z-10 flex flex-col gap-3 bg-zinc-900! p-3" pad={false}>
           <div className="flex items-center gap-3">
             {track?.image ? (
-              <img src={track.image} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
+              <img src={track.image} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
             ) : (
-              <div className="size-12 shrink-0 rounded-xl bg-white/5" />
+              <div className="size-16 shrink-0 rounded-xl bg-white/5" />
             )}
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">
@@ -147,6 +162,18 @@ export function NowPlaying() {
                     ? `${track.artists.join(', ')} · ${track.album}`
                     : 'Start Spotify on any device'}
               </p>
+              {!np.hidden && shownGenres.length > 0 && (
+                <ul aria-label="Genres" className="mt-1.5 flex flex-wrap gap-1.5 overflow-hidden">
+                  {shownGenres.map((g) => (
+                    <li
+                      key={g}
+                      className="rounded-full bg-fuchsia-400/15 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-200 capitalize ring-1 ring-fuchsia-400/30"
+                    >
+                      {g}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             {shown && (
               <div className="flex shrink-0 gap-1">

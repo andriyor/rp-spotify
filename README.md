@@ -27,7 +27,8 @@ Game state lives in memory, so restarting the container also starts over, and pl
 **Now playing** (the second tab) follows whatever the Spotify account plays, on any device: play/pause, skip, and
 moving playback to another Connect device. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. During a round the tab hides the
-song so it can't give the answer away. Open it directly at `#now` (http://raspberrypi:8765/#now).
+song so it can't give the answer away. Under the artist it shows the artist's top three genres from
+[MusicBrainz](https://musicbrainz.org) (Spotify no longer gives genres to apps like this one). Open it directly at `#now` (http://raspberrypi:8765/#now).
 
 Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
 plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are

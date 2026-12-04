@@ -4,13 +4,14 @@ from typing import Literal
 
 import spotipy
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
 from game import Claim, Game, GameError
+from genres import Genres
 from lyrics import Lyrics
 from music import SpotifyMusic
 
@@ -26,6 +27,7 @@ sp = spotipy.Spotify(auth_manager=auth)
 music = SpotifyMusic(sp)
 game = Game(music)
 lyrics = Lyrics(os.getenv("GENIUS_TOKEN"))
+genres = Genres()
 
 app = FastAPI()
 
@@ -189,6 +191,12 @@ def get_lyrics(track_id: str):
         return hit
     t = music.track(track_id)
     return lyrics.get(track_id, t["artists"], t["name"], t["album"], t["duration_ms"])
+
+
+@app.get("/api/genres")
+def get_genres(artist: str = Query(min_length=1, max_length=200)):
+    require_no_round()  # the artist's genres narrow down the answer
+    return {"genres": genres.for_artist(artist)}
 
 
 @app.post("/api/player/{action}")
