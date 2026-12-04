@@ -175,3 +175,22 @@ for private use with your own account; don't run it publicly or for a business.
 - [ ] Push updates to open pages instead of each page polling Spotify every 1.5 seconds, which also uses up the
   account's Web API rate limit faster with several pages open.
 - [ ] A full-screen lyrics view for a TV or tablet, and a check of the layout on narrow phones.
+
+Understanding the music, best value first. 1–3 are already in the Genius song data the tab fetches:
+
+- [ ] Credits: writers, producers and, for some songs, instruments or mix engineer (Genius `writer_artists`,
+  `producer_artists`, `custom_performances`).
+- [ ] The original release date (Genius `release_date`), instead of the year of the edition Spotify plays (a
+  remaster or reissue shows its own year).
+- [ ] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
+  `song_relationships`), each linking to that song.
+- [ ] What each genre means: a short description when you tap a genre pill (MusicBrainz genres link to
+  Wikidata, which leads to the Wikipedia article).
+- [ ] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).
+- [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
+  AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
+- [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
+  nor Genius's API has section labels).
+- [ ] Translations for songs not in English, and explanations for lines Genius has none for (needs an AI model
+  and its API cost).
+- [ ] Your own notes on a song or a line, kept in `/data`.
