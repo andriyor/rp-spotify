@@ -142,3 +142,31 @@ def test_now_playing_track():
 def test_now_playing_podcast_or_nothing_has_no_track():
     assert SpotifyMusic(PlaybackSp({"currently_playing_type": "episode", "item": {"id": "e"}})).now_playing()["track"] is None
     assert SpotifyMusic(PlaybackSp(None)).now_playing() == {"is_playing": False, "progress_ms": 0, "device": None, "track": None}
+
+
+class CountingSp(PlaybackSp):
+    def __init__(self):
+        super().__init__({"is_playing": True, "progress_ms": 0})
+        self.calls = 0
+
+    def current_playback(self):
+        self.calls += 1
+        return super().current_playback()
+
+    def seek_track(self, ms):
+        pass
+
+
+def test_now_playing_is_shared_for_two_seconds_and_refreshed_after_a_control():
+    sp, t = CountingSp(), [0.0]
+    m = SpotifyMusic(sp, clock=lambda: t[0])
+    m.now_playing()
+    t[0] = 1.9
+    m.now_playing()
+    assert sp.calls == 1
+    t[0] = 2.0
+    m.now_playing()
+    assert sp.calls == 2
+    m.seek(1000)  # the page refreshes right after a control and must see the new state
+    m.now_playing()
+    assert sp.calls == 3

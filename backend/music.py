@@ -1,6 +1,7 @@
 """Plays tracks on a Spotify Connect device through the Spotify Web API."""
 
 import random
+import threading
 import time
 
 import requests
@@ -8,6 +9,9 @@ import spotipy
 from spotipy.oauth2 import SpotifyOauthError
 
 from game import GameError
+
+# Every open Now playing page polls; within this window they all share one Spotify request.
+NOW_PLAYING_TTL_S = 2.0
 
 SPOTIFY_ERRORS = (spotipy.SpotifyException, SpotifyOauthError, requests.RequestException)
 
@@ -22,8 +26,11 @@ def track_info(t: dict) -> dict:
 
 
 class SpotifyMusic:
-    def __init__(self, sp: spotipy.Spotify):
+    def __init__(self, sp: spotipy.Spotify, clock=time.monotonic):
         self.sp = sp
+        self.clock = clock
+        self.np_lock = threading.Lock()
+        self.np_cache: tuple[float, dict] | None = None  # (fetched at, now_playing result)
         self.device_id: str | None = None  # device used for the current round (pause/resume target)
         self.selected: dict | None = None  # {"id", "name"} picked by a player; None: use the active device
         self.playlist_id: str | None = None
@@ -141,6 +148,18 @@ class SpotifyMusic:
     # The "Now playing" tab: follows and controls whatever the account plays, on any device.
 
     def now_playing(self) -> dict:
+        with self.np_lock:  # pages polling at the same moment wait for one request instead of each sending one
+            if self.np_cache and self.clock() - self.np_cache[0] < NOW_PLAYING_TTL_S:
+                return self.np_cache[1]
+            result = self._fetch_now_playing()
+            self.np_cache = (self.clock(), result)
+            return result
+
+    def _changed(self):
+        """After a control, the next now_playing asks Spotify again instead of showing the old state."""
+        self.np_cache = None
+
+    def _fetch_now_playing(self) -> dict:
         p = self._call(self.sp.current_playback) or {}
         item = p.get("item") if p.get("currently_playing_type", "track") == "track" else None
         device = p.get("device") or {}
@@ -175,12 +194,16 @@ class SpotifyMusic:
             self._call(self.sp.pause_playback)
         else:
             self._call(self.sp.start_playback)
+        self._changed()
 
     def skip(self, forward: bool):
         self._call(self.sp.next_track if forward else self.sp.previous_track)
+        self._changed()
 
     def seek(self, position_ms: int):
         self._call(self.sp.seek_track, position_ms)
+        self._changed()
 
     def transfer(self, device_id: str):
         self._call(self.sp.transfer_playback, device_id, force_play=True)
+        self._changed()

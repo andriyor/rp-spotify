@@ -4,7 +4,11 @@ import { DevicePicker } from './DevicePicker'
 import { Lyrics } from './Lyrics'
 import { Button, Card, ErrorBox } from './ui'
 
-const POLL_MS = 1500
+// Progress is counted locally, so polling only has to notice changes made elsewhere (another song, a pause,
+// a seek from a phone). Own taps refresh straight away, and a song's end triggers its own check below.
+const POLL_MS = 3500
+// Check this long after the song should have ended, so Spotify has moved to the next one.
+const SONG_END_GRACE_MS = 800
 // Drawn icons: the ⏮ ⏭ characters are missing from many fonts.
 const ICONS = {
   previous: 'M5 5h2v14H5zM19 5v14L8 12z',
@@ -72,6 +76,15 @@ export function NowPlaying() {
   const shown = np && !np.hidden ? np : null
   const track = shown?.track ?? null
   const trackId = track?.id ?? null
+
+  // Show the next song when this one ends instead of waiting for the next poll.
+  const playing = shown?.is_playing ?? false
+  const remainingMs = track && shown ? track.duration_ms - shown.progress_ms : null
+  useEffect(() => {
+    if (!playing || remainingMs === null) return
+    const id = setTimeout(refresh, Math.max(0, remainingMs) + SONG_END_GRACE_MS)
+    return () => clearTimeout(id)
+  }, [playing, remainingMs, receivedAt, refresh])
 
   useEffect(() => {
     if (!trackId) return
