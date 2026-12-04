@@ -105,7 +105,25 @@ def routes(hits):
                 }
             }
         ),
-        "/songs/7": FakeResponse({"response": {"song": {"description": {"plain": "A song about patience."}}}}),
+        "/songs/7": FakeResponse(
+            {
+                "response": {
+                    "song": {
+                        "description": {"plain": "A song about patience."},
+                        "writer_artists": [{"name": "Mara Vale"}, {"name": "Ines Roe"}],
+                        "producer_artists": [],
+                        "custom_performances": [{"label": "Bass", "artists": [{"name": "Tom Lark"}]}],
+                        "release_date": "2001-08-06",
+                        "release_date_for_display": "August 6, 2001",
+                        "song_relationships": [
+                            {"relationship_type": "samples", "songs": [{"full_title": "Old Tune by Someone", "url": "https://genius.com/old"}]},
+                            {"relationship_type": "covered_by", "songs": []},
+                            {"relationship_type": "translations", "songs": [{"full_title": "Slow Tide (Deutsch)", "url": "u"}]},
+                        ],
+                    }
+                }
+            }
+        ),
     }
 
 
@@ -115,6 +133,10 @@ def test_lyrics_with_matched_annotations_and_description():
     assert out["synced"] and out["lines"][0] == {"t_ms": 1000, "text": "I wrote your name across the water"}
     assert [(a["start"], a["text"]) for a in out["annotations"]] == [(0, "About writing in water.")]  # unreviewed one dropped
     assert out["description"] == "A song about patience." and out["genius_url"] == "https://genius.com/song"
+    assert out["credits"] == [{"label": "Written by", "names": ["Mara Vale", "Ines Roe"]}, {"label": "Bass", "names": ["Tom Lark"]}]
+    assert out["released"] == {"date": "August 6, 2001", "year": "2001"}
+    # empty relations and translations are left out
+    assert out["relations"] == [{"type": "Samples", "songs": [{"title": "Old Tune by Someone", "url": "https://genius.com/old"}]}]
 
 
 def test_genius_hit_by_another_artist_is_rejected():

@@ -178,11 +178,11 @@ for private use with your own account; don't run it publicly or for a business.
 
 Understanding the music, best value first. 1–3 are already in the Genius song data the tab fetches:
 
-- [ ] Credits: writers, producers and, for some songs, instruments or mix engineer (Genius `writer_artists`,
+- [x] Credits: writers, producers and, for some songs, instruments or mix engineer (Genius `writer_artists`,
   `producer_artists`, `custom_performances`).
-- [ ] The original release date (Genius `release_date`), instead of the year of the edition Spotify plays (a
+- [x] The original release date (Genius `release_date`), instead of the year of the edition Spotify plays (a
   remaster or reissue shows its own year).
-- [ ] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
+- [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
   `song_relationships`), each linking to that song.
 - [ ] What each genre means: a short description when you tap a genre pill (MusicBrainz genres link to
   Wikidata, which leads to the Wikipedia article).

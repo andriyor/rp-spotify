@@ -102,6 +102,10 @@ export function NowPlaying() {
   }, [artist])
   const shownGenres = genres && genres.artist === artist ? genres.list : []
 
+  // Genius knows when the song first came out; Spotify's year is the edition playing.
+  const released = lyrics?.trackId === trackId ? (lyrics?.data?.released ?? null) : null
+  const firstYear = released?.year ?? null
+
   async function act(path: string, body: object = {}): Promise<boolean> {
     setBusy(true)
     try {
@@ -177,11 +181,23 @@ export function NowPlaying() {
                     <Icon name="album" className="size-3.5 text-zinc-500" />
                     <dd className="truncate">{track.album}</dd>
                   </div>
-                  {track.year && (
-                    <div title="Released" className="flex shrink-0 items-center gap-1 text-zinc-400 tabular-nums">
+                  {(firstYear ?? track.year) && (
+                    <div
+                      title={
+                        firstYear && firstYear !== track.year
+                          ? `First released ${released?.date ?? firstYear}; this edition ${track.year}`
+                          : 'Released'
+                      }
+                      className="flex shrink-0 items-center gap-1 text-zinc-400 tabular-nums"
+                    >
                       <dt className="sr-only">Released</dt>
                       <Icon name="year" className="size-3.5 text-zinc-500" />
-                      <dd>{track.year}</dd>
+                      <dd>
+                        {firstYear ?? track.year}
+                        {firstYear && track.year && firstYear !== track.year && (
+                          <span className="text-zinc-500"> · edition {track.year}</span>
+                        )}
+                      </dd>
                     </div>
                   )}
                 </dl>

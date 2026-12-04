@@ -16,6 +16,22 @@ MAX_REFERENT_PAGES = 5
 # Genius marks community annotations nobody has checked as "unreviewed"; only show checked ones.
 SHOWN_CLASSIFICATIONS = {"accepted", "verified"}
 
+MAX_RELATED = 10
+RELATION_LABELS = {
+    "samples": "Samples",
+    "sampled_in": "Sampled in",
+    "interpolates": "Interpolates",
+    "interpolated_by": "Interpolated by",
+    "cover_of": "Cover of",
+    "covered_by": "Covered by",
+    "remix_of": "Remix of",
+    "remixed_by": "Remixed by",
+    "live_version_of": "Live version of",
+    "performed_live_as": "Performed live as",
+}
+# Translations are separate Genius pages of the same lyrics, not other music.
+HIDDEN_RELATIONS = {"translations", "translation_of", "unknown"}
+
 LRC_TAG = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
 
 
@@ -116,14 +132,24 @@ class Lyrics:
             lines, synced = self._lrclib(artists[0], title, album, duration_ms / 1000)
         except requests.RequestException:
             lines, synced, failed = [], False, True
-        result = {"lines": lines, "synced": synced, "annotations": [], "other_notes": [], "description": None, "genius_url": None}
+        result = {
+            "lines": lines,
+            "synced": synced,
+            "annotations": [],
+            "other_notes": [],
+            "description": None,
+            "genius_url": None,
+            "credits": [],
+            "released": None,
+            "relations": [],
+        }
         if self.genius_token:
             try:
                 song = self._genius_song(artists, title)
                 if song:
                     placed, unplaced = match_annotations([line["text"] for line in lines], self._referents(song["id"]))
                     result |= {"annotations": placed, "other_notes": unplaced, "genius_url": song["url"]}
-                    result["description"] = self._description(song["id"])
+                    result |= self._song_details(song["id"])
             except requests.RequestException:
                 failed = True
         if not failed:  # a network hiccup shouldn't stick for the rest of the session
@@ -200,6 +226,27 @@ class Lyrics:
                 break
         return out
 
-    def _description(self, song_id: int) -> str | None:
-        text = (self._genius(f"/songs/{song_id}", text_format="plain")["song"].get("description") or {}).get("plain", "")
-        return text.strip() if text.strip() not in ("", "?") else None
+    def _song_details(self, song_id: int) -> dict:
+        """Description, credits, original release date, and samples / covers from the Genius song page."""
+        song = self._genius(f"/songs/{song_id}", text_format="plain")["song"]
+        text = ((song.get("description") or {}).get("plain") or "").strip()
+        names = lambda artists: [a["name"] for a in artists or [] if a.get("name")]  # noqa: E731
+        credits = [("Written by", names(song.get("writer_artists"))), ("Produced by", names(song.get("producer_artists")))]
+        credits += [(c.get("label", ""), names(c.get("artists"))) for c in song.get("custom_performances") or []]
+        relations = [
+            {
+                "type": RELATION_LABELS.get(r["relationship_type"], r["relationship_type"].replace("_", " ").capitalize()),
+                "songs": [{"title": x["full_title"], "url": x.get("url")} for x in r["songs"][:MAX_RELATED]],
+            }
+            for r in song.get("song_relationships") or []
+            if r.get("songs") and r.get("relationship_type") not in HIDDEN_RELATIONS
+        ]
+        return {
+            "description": text if text not in ("", "?") else None,
+            "credits": [{"label": label, "names": n} for label, n in credits if label and n],
+            # Genius's date is the song's first release, unlike Spotify's date of the edition playing.
+            "released": {"date": song.get("release_date_for_display"), "year": song["release_date"][:4]}
+            if song.get("release_date")
+            else None,
+            "relations": relations,
+        }
