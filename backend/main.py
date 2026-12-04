@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
 from game import Claim, Game, GameError
-from genres import GenreInfo, Genres
+from genres import GenreInfo, MusicBrainz
 from lyrics import Lyrics
 from music import SpotifyMusic
 
@@ -28,7 +28,7 @@ sp = spotipy.Spotify(auth_manager=auth)
 music = SpotifyMusic(sp)
 game = Game(music)
 lyrics = Lyrics(os.getenv("GENIUS_TOKEN"))
-genres = Genres()
+musicbrainz = MusicBrainz()
 genre_info = GenreInfo()
 
 app = FastAPI()
@@ -195,13 +195,18 @@ def get_lyrics(track_id: str):
     return lyrics.get(track_id, t["artists"], t["name"], t["album"], t["duration_ms"])
 
 
-@app.get("/api/genres")
-def get_genres(artist: str = Query(min_length=1, max_length=200)):
-    require_no_round()  # the artist's genres narrow down the answer
-    found = genres.for_artist(artist)
-    if found is None:
+@app.get("/api/artist")
+def get_artist(name: str = Query(min_length=1, max_length=200)):
+    """Genres, where from, active years and members (MusicBrainz), and a bio (Genius)."""
+    require_no_round()  # facts about the artist narrow down the answer
+    facts = musicbrainz.artist(name)
+    if facts is None:
         raise HTTPException(502, "MusicBrainz didn't answer, try again")
-    return {"genres": found}
+    try:
+        bio = lyrics.artist_bio(name)
+    except (requests.RequestException, KeyError, ValueError):
+        bio = None  # the facts are still worth showing
+    return {"name": name, **facts, **(bio or {})}
 
 
 @app.get("/api/genre")

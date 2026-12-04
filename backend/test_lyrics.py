@@ -192,3 +192,22 @@ def test_a_few_different_words_still_match():
 def test_genius_ad_libs_in_brackets_are_ignored_when_needed():
     placed, _ = match_annotations(["verse", "I'm just a poor boy, I need no sympathy"], [ref("I’m just a poor boy, I need no sympathy (Ooh, poor boy)")])
     assert [(a["start"], a["end"]) for a in placed] == [(1, 1)]
+
+
+def test_artist_bio_only_for_the_exact_artist():
+    hits = [
+        {"type": "song", "result": {"primary_artist": {"id": 8, "name": "Mara Vale Tribute"}}},
+        {"type": "song", "result": {"primary_artist": {"id": 9, "name": "Mara Vale"}}},
+    ]
+    http = FakeHttp(
+        {
+            "/search": FakeResponse({"response": {"hits": hits}}),
+            "/artists/9": FakeResponse({"response": {"artist": {"description": {"plain": "A duo from Leeds."}, "url": "https://genius.com/artists/Mara-Vale"}}}),
+        }
+    )
+    lyr = Lyrics("token", http)
+    assert lyr.artist_bio("Mara Vale") == {"bio": "A duo from Leeds.", "genius_artist_url": "https://genius.com/artists/Mara-Vale"}
+    calls = len(http.calls)
+    lyr.artist_bio("mara vale")
+    assert len(http.calls) == calls
+    assert Lyrics(None, http).artist_bio("Mara Vale") is None

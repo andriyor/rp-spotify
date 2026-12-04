@@ -117,6 +117,7 @@ class Lyrics:
         self.genius_token = genius_token
         self.http = session or requests.Session()
         self.cache: OrderedDict[str, dict] = OrderedDict()
+        self.bios: OrderedDict[str, dict | None] = OrderedDict()
 
     def cached(self, track_id: str) -> dict | None:
         if track_id in self.cache:
@@ -157,6 +158,31 @@ class Lyrics:
             if len(self.cache) > CACHE_SIZE:
                 self.cache.popitem(last=False)
         return result
+
+    def artist_bio(self, name: str) -> dict | None:
+        """The artist's Genius bio and page, or None without a token, a match or a bio. Raises on network errors."""
+        key = normalize(name)
+        if not self.genius_token:
+            return None
+        if key in self.bios:
+            self.bios.move_to_end(key)
+            return self.bios[key]
+        # Genius search finds songs; the artist is the primary artist of a hit with exactly this name.
+        hits = self._genius("/search", q=name)["hits"]
+        artist = next(
+            (h["result"]["primary_artist"] for h in hits if normalize(h["result"].get("primary_artist", {}).get("name", "")) == key),
+            None,
+        )
+        bio = None
+        if artist:
+            a = self._genius(f"/artists/{artist['id']}", text_format="plain")["artist"]
+            text = ((a.get("description") or {}).get("plain") or "").strip()
+            if text and text != "?":
+                bio = {"bio": text, "genius_artist_url": a.get("url")}
+        self.bios[key] = bio
+        if len(self.bios) > CACHE_SIZE:
+            self.bios.popitem(last=False)
+        return bio
 
     def _lrclib(self, artist: str, title: str, album: str, duration_s: float) -> tuple[list[dict], bool]:
         r = self.http.get(

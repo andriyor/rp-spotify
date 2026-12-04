@@ -1,6 +1,6 @@
 import requests
 
-from genres import Genres
+from genres import MusicBrainz
 
 
 class Resp:
@@ -25,40 +25,59 @@ class FakeHttp:
             raise requests.ConnectionError("offline")
         if url.endswith("/artist/"):
             return Resp({"artists": self.artists})
-        return Resp({"genres": self.genres})
+        return Resp({"genres": self.genres, **getattr(self, "detail", {})})
 
 
 def make(http):
     t = [0.0]
     slept = []
-    g = Genres(http, sleep=lambda s: (slept.append(s), t.__setitem__(0, t[0] + s)), clock=lambda: t[0])
+    g = MusicBrainz(http, sleep=lambda s: (slept.append(s), t.__setitem__(0, t[0] + s)), clock=lambda: t[0])
     return g, slept
 
 
 def test_top_three_genres_by_votes():
     http = FakeHttp([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "soul", "count": 1}, {"name": "downtempo", "count": 9}, {"name": "trip hop", "count": 5}, {"name": "lounge", "count": 3}])
     g, _ = make(http)
-    assert g.for_artist("Zero 7") == ["downtempo", "trip hop", "lounge"]
+    assert g.artist("Zero 7")["genres"] == ["downtempo", "trip hop", "lounge"]
+
+
+def test_artist_facts_and_members():
+    http = FakeHttp([{"id": "z7", "name": "Zero 7", "score": 100}])
+    http.detail = {
+        "type": "Group",
+        "area": {"name": "United Kingdom"},
+        "begin-area": {"name": "London"},
+        "life-span": {"begin": "1997", "end": None, "ended": False},
+        "relations": [
+            {"type": "member of band", "direction": "backward", "artist": {"name": "Henry Binns"}, "begin": "1997"},
+            {"type": "member of band", "direction": "forward", "artist": {"name": "A band they joined"}},
+            {"type": "producer", "direction": "backward", "artist": {"name": "Not a member"}},
+        ],
+    }
+    info, _ = make(http)
+    a = info.artist("Zero 7")
+    assert (a["type"], a["area"], a["begin_area"], a["begin"], a["ended"]) == ("Group", "United Kingdom", "London", "1997", False)
+    assert a["members"] == [{"name": "Henry Binns", "begin": "1997", "end": None, "ended": False}]
 
 
 def test_only_an_exact_name_match_counts():
     g, _ = make(FakeHttp([{"id": "x", "name": "Zero 7 Tribute Band", "score": 95}], [{"name": "pop", "count": 1}]))
-    assert g.for_artist("Zero 7") == []
+    assert g.artist("Zero 7") == {}
 
 
 def test_requests_are_a_second_apart_and_results_cached():
     http = FakeHttp([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
     g, slept = make(http)
-    g.for_artist("Zero 7")
+    g.artist("Zero 7")
     assert slept == [1.0]  # search, then the artist lookup a second later
-    g.for_artist("zero 7")
+    g.artist("zero 7")
     assert len(http.calls) == 2
 
 
 def test_network_errors_are_not_cached():
     http = FakeHttp([], fail=True)
     g, _ = make(http)
-    assert g.for_artist("Zero 7") is None
+    assert g.artist("Zero 7") is None
     assert g.cache == {}
 
 
@@ -92,3 +111,17 @@ def test_non_music_hits_are_ignored_and_the_miss_is_cached():
     assert g.describe("rock") is None
     g.describe("Rock")
     assert len(http.calls) == 1
+
+
+def test_a_busy_answer_is_retried():
+    class Busy(FakeHttp):
+        def get(self, url, params=None, headers=None, timeout=None):
+            if len(self.calls) == 0:
+                self.calls.append(url)
+                return Resp({}, 503)
+            return super().get(url, params, headers, timeout)
+
+    http = Busy([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
+    g, slept = make(http)
+    assert g.artist("Zero 7")["genres"] == ["downtempo"]
+    assert slept == [1.0, 1.0]  # the retry and the follow-up lookup each wait a second

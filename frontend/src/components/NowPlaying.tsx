@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError, type LyricsData, type NowPlayingState } from '../api'
+import { api, ApiError, type ArtistInfo, type LyricsData, type NowPlayingState } from '../api'
 import { DevicePicker } from './DevicePicker'
 import { Lyrics } from './Lyrics'
 import { Button, Card, ErrorBox } from './ui'
@@ -84,16 +84,16 @@ export function NowPlaying() {
     }
   }, [trackId])
 
-  // Genres describe the artist (MusicBrainz has few per song), so look them up per first artist.
+  // Genres and facts describe the artist (MusicBrainz has few genres per song), so look them up per first artist.
   const artist = track?.artists[0] ?? null
-  const [genres, setGenres] = useState<{ artist: string; list: string[] } | null>(null)
+  const [artistInfo, setArtistInfo] = useState<ArtistInfo | null>(null)
   useEffect(() => {
     if (!artist) return
     let cancelled = false
     let retry: ReturnType<typeof setTimeout>
     const load = (triesLeft: number) =>
-      api<{ genres: string[] }>(`/api/genres?artist=${encodeURIComponent(artist)}`)
-        .then((d) => !cancelled && setGenres({ artist, list: d.genres }))
+      api<ArtistInfo>(`/api/artist?name=${encodeURIComponent(artist)}`)
+        .then((d) => !cancelled && setArtistInfo(d))
         // MusicBrainz fails now and then; try again a few times, then go without genres.
         .catch(() => !cancelled && triesLeft > 0 && (retry = setTimeout(() => load(triesLeft - 1), GENRE_RETRY_MS)))
     void load(3)
@@ -102,7 +102,8 @@ export function NowPlaying() {
       clearTimeout(retry)
     }
   }, [artist])
-  const shownGenres = genres && genres.artist === artist ? genres.list : []
+  const shownArtist = artistInfo && artistInfo.name === artist ? artistInfo : null
+  const shownGenres = shownArtist?.genres ?? []
 
   // Tap a genre pill to read what the genre is; lookups are kept for the session.
   const [openGenre, setOpenGenre] = useState<string | null>(null)
@@ -124,7 +125,9 @@ export function NowPlaying() {
   const openInfo = openGenre ? genreInfo[openGenre] : undefined
 
   // Genius knows when the song first came out; Spotify's year is the edition playing.
-  const released = lyrics?.trackId === trackId ? (lyrics?.data?.released ?? null) : null
+  const genius = lyrics?.trackId === trackId ? (lyrics?.data?.released ?? null) : null
+  // Genius sometimes dates a later single; the album playing then is the earliest release we know of.
+  const released = genius && (!track?.year || genius.year < track.year) ? genius : null
   const firstYear = released?.year ?? null
 
   async function act(path: string, body: object = {}): Promise<boolean> {
@@ -316,7 +319,7 @@ export function NowPlaying() {
       {shown && track && lyrics?.trackId === track.id && (
         <>
           {lyrics.error && <ErrorBox message={lyrics.error} />}
-          {lyrics.data && <Lyrics key={track.id} data={lyrics.data} positionMs={position} onSeek={seek} />}
+          {lyrics.data && <Lyrics key={track.id} data={{ ...lyrics.data, released }} artist={shownArtist} positionMs={position} onSeek={seek} />}
         </>
       )}
     </main>

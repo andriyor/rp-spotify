@@ -87,3 +87,17 @@ export type LyricsData = {
   released: { date: string | null; year: string } | null
   relations: { type: string; songs: { title: string; url: string | null }[] }[]
 }
+
+export type ArtistInfo = {
+  name: string
+  genres?: string[]
+  type?: string | null
+  area?: string | null
+  begin_area?: string | null
+  begin?: string | null
+  end?: string | null
+  ended?: boolean
+  members?: { name: string; begin: string | null; end: string | null; ended: boolean }[]
+  bio?: string
+  genius_artist_url?: string | null
+}

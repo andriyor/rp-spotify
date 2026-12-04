@@ -50,7 +50,7 @@ def test_now_playing_hides_the_song_during_a_round(tab, phase):
     with pytest.raises(HTTPException):
         tab.seek(tab.SeekRequest(position_ms=1000))
     with pytest.raises(HTTPException):
-        tab.get_genres("Zero 7")
+        tab.get_artist("Zero 7")
 
 
 @pytest.mark.parametrize("phase", ["idle", "revealed"])
