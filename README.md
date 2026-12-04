@@ -1,7 +1,8 @@
 # spotify-guess
 
 Local multiplayer music guessing game. Songs play on any Spotify Connect device (a speaker, a computer, or
-librespot on a Raspberry Pi), and everyone plays from their phone. Here it runs at http://raspberrypi:8765.
+librespot on a Raspberry Pi), and everyone plays from their phone. A second tab, **Now playing**, is a small
+Spotify remote with synced lyrics and Genius explanations. Here it runs at http://raspberrypi:8765.
 
 ## How to play
 
@@ -26,12 +27,18 @@ Game state lives in memory, so restarting the container also starts over, and pl
 **Now playing** (the second tab) follows whatever the Spotify account plays, on any device: play/pause, skip, and
 moving playback to another Connect device. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. During a round the tab hides the
-song so it can't give the answer away.
+song so it can't give the answer away. Open it directly at `#now` (http://raspberrypi:8765/#now).
+
+Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
+plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are
+shown, and only when the Genius song has the same title and artist, so a cover's notes don't show up. Notes that
+don't match a line, such as ones about a whole "[Intro]", are listed under **More notes** below the lyrics.
 
 ## Setup
 
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
-   `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium.
+   `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium. If login comes back with
+   `error=server_error`, the redirect URI you're using is most likely missing from the app's list.
 2. `cp backend/.env.example backend/.env` and fill in the client ID and secret.
 3. Optional: for Genius explanations in the Now playing tab, create a client at https://genius.com/api-clients
    and put its client access token in `GENIUS_TOKEN`. Without it the tab shows lyrics only.
@@ -45,13 +52,21 @@ cd frontend && pnpm install && pnpm dev   # http://127.0.0.1:5173
 
 Open http://127.0.0.1:5173 (not `localhost`), log in, paste a playlist link.
 
+Checks:
+
+```sh
+cd backend && uv run pytest
+cd frontend && pnpm exec tsc -b && pnpm lint
+```
+
 ## Deploy (on the Pi)
 
 The Pi runs the game as the `spotify-guess` service in the `raspbery` compose stack of
 [andriyor/environment](https://github.com/andriyor/environment/tree/master/raspbery) (`stacks/apps.yml`).
 That repo's README section "spotify-guess" covers the one-time setup. Docker builds the image straight
 from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/spotify-guess/.env`,
-and the Spotify token is in `spotify-guess/data` next to it.
+and the Spotify token is in `spotify-guess/data` next to it. For Genius explanations, add `GENIUS_TOKEN=...` to
+that `.env` and run the update command below.
 
 To update after pushing to `main`, run this on the Pi from `~/apps/environment/raspbery`:
 
@@ -80,6 +95,10 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
+- Now playing asks Spotify for the position every 1.5 seconds and counts forward in between, so the highlighted
+  line can lag by about half a second after a seek or pause. The first look-up of a song takes a few seconds
+  (Genius is the slow part); results are kept in memory for the last 100 songs and lost on restart. Lyrics are
+  matched to the Spotify track by artist, title, album and length (within 2 seconds).
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
   Spotify app).
 
@@ -130,6 +149,8 @@ for private use with your own account; don't run it publicly or for a business.
 
 ## TODO
 
+### Game
+
 - [ ] Drop players who closed the page (heartbeat), so "Everyone gave up" doesn't wait for them and they
   leave the scoreboard.
 - [ ] Decide whether the buzzer should see the song while others judge (now hidden from the buzzer unless
@@ -140,3 +161,16 @@ for private use with your own account; don't run it publicly or for a business.
 - [ ] Log in with Spotify for other people, so a room can play on its host's account and devices instead of
   the server's. Each host needs Premium, and while the Spotify app is in development mode it only accepts
   users added by hand in the developer dashboard.
+
+### Now playing
+
+- [ ] Seek: tap a lyric line or the progress bar to jump there.
+- [ ] Volume, shuffle and repeat controls, and a view of the queue.
+- [ ] Start something from the tab (search, or pick one of your playlists) instead of only following what plays.
+- [ ] A timing offset per song, for LRCLIB lyrics that run early or late.
+- [ ] Word-by-word highlighting where LRCLIB has enhanced (per-word) timings.
+- [ ] A fallback when LRCLIB has no lyrics: Genius's API has no lyrics text, so this needs another source.
+- [ ] Keep looked-up lyrics in `/data` so restarts and deploys don't make every song slow again.
+- [ ] Push updates to open pages instead of each page polling Spotify every 1.5 seconds, which also uses up the
+  account's Web API rate limit faster with several pages open.
+- [ ] A full-screen lyrics view for a TV or tablet, and a check of the layout on narrow phones.
