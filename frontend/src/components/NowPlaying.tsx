@@ -11,11 +11,14 @@ const ICONS = {
   next: 'M17 5h2v14h-2zM5 5v14l11-7z',
   play: 'M7 4v16l13-8z',
   pause: 'M6 5h4v14H6zm8 0h4v14h-4z',
+  artist: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z',
+  album: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 13.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm0-5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  year: 'M7 2h2v2h6V2h2v2h3v18H4V4h3zm-1 8v10h12V10z',
 }
 
-function Icon({ name }: { name: keyof typeof ICONS }) {
+function Icon({ name, className = 'size-5' }: { name: keyof typeof ICONS; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-current">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 fill-current ${className}`}>
       <path d={ICONS[name]} />
     </svg>
   )
@@ -161,13 +164,32 @@ export function NowPlaying() {
               <p className="truncate font-bold">
                 {np.hidden ? 'A round is in progress' : (track?.name ?? 'Nothing playing')}
               </p>
-              <p className="truncate text-sm text-zinc-400">
-                {np.hidden
-                  ? 'The song shows up again once the answer is revealed'
-                  : track
-                    ? [track.artists.join(', '), track.album, track.year].filter(Boolean).join(' · ')
-                    : 'Start Spotify on any device'}
-              </p>
+              {track && !np.hidden ? (
+                // Icons tell artist, album and year apart; the hidden labels say it for screen readers.
+                <dl className="flex min-w-0 items-center gap-3 text-sm">
+                  <div title="Artists" className="flex min-w-0 items-center gap-1 text-zinc-200">
+                    <dt className="sr-only">Artists</dt>
+                    <Icon name="artist" className="size-3.5 text-zinc-500" />
+                    <dd className="truncate">{track.artists.join(', ')}</dd>
+                  </div>
+                  <div title="Album" className="flex min-w-0 items-center gap-1 text-zinc-400">
+                    <dt className="sr-only">Album</dt>
+                    <Icon name="album" className="size-3.5 text-zinc-500" />
+                    <dd className="truncate">{track.album}</dd>
+                  </div>
+                  {track.year && (
+                    <div title="Released" className="flex shrink-0 items-center gap-1 text-zinc-400 tabular-nums">
+                      <dt className="sr-only">Released</dt>
+                      <Icon name="year" className="size-3.5 text-zinc-500" />
+                      <dd>{track.year}</dd>
+                    </div>
+                  )}
+                </dl>
+              ) : (
+                <p className="truncate text-sm text-zinc-400">
+                  {np.hidden ? 'The song shows up again once the answer is revealed' : 'Start Spotify on any device'}
+                </p>
+              )}
               {!np.hidden && shownGenres.length > 0 && (
                 <ul aria-label="Genres" className="mt-1.5 flex flex-wrap gap-1.5 overflow-hidden">
                   {shownGenres.map((g) => (
