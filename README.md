@@ -82,7 +82,7 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 
 | App | Kind | Music | Players use | Spotify Premium | Self-hosted | License | Answers checked by | Stars | Last update |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): guess the year, or title and artist | A paid plan for streaming services | Yes (Home Assistant) | MIT | Automatic; players vote on close title answers | 241 | Dec 2026 |
+| [Beatify](https://github.com/mholzi/beatify) | Home Assistant integration | Full tracks via Music Assistant, Sonos or Alexa; Spotify, Apple Music, Tidal, Plex and more | Own phone (QR join): year on a slider, or type the title and artist; optional multiple-choice artist bonus | A paid plan for streaming services | Yes (Home Assistant) | MIT | Automatic; players vote on close title answers | 241 | Dec 2026 |
 | [Music Quiz](https://github.com/music-assistant/server/tree/dev/music_assistant/providers/music_quiz) | Music Assistant plugin (beta, in 2.10.15) | Full tracks from the Music Assistant library (Spotify, Jellyfin, local files…) on any of its speakers, or on every guest's phone | Own phone (QR join): multiple-choice song, timeline, title reveal, AI-worded trivia | Only if Spotify is the source | Yes (Music Assistant) | Apache-2.0 | Automatic | part of Music Assistant | Dec 2026 |
 | [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) | GPL-3.0 | Out loud, after the buzz | 18 | Jan 2022 |
 | [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) | None stated | Automatic | 3 | Nov 2026 |
@@ -110,7 +110,8 @@ and many twists (steal, Triple-or-Nothing, Crowd Court votes on close answers); 
 years from outside services. Music Quiz is built into Music Assistant, needs no Home Assistant, plays from your
 own library, and has a silent-disco mode where every guest hears the song on their own phone; it's still beta,
 and only its optional AI features reach outside services. Both can play on the Pi speaker here, through Music
-Assistant.
+Assistant. Music Quiz is the one where you tap the song from a list of choices; in Beatify you slide to a year or
+type the title and artist, and only its optional Artist Challenge and Movie Quiz bonuses are tap-to-choose.
 
 What sets spotify-guess apart: no accounts or cards, any device on the network joins by name, points drop
 every 5 seconds, and you can claim just the title or just the artist for half the points.
