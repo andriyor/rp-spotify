@@ -184,8 +184,8 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   remaster or reissue shows its own year).
 - [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
   `song_relationships`), each linking to that song.
-- [ ] What each genre means: a short description when you tap a genre pill (MusicBrainz genres link to
-  Wikidata, which leads to the Wikipedia article).
+- [x] What each genre means: a short description when you tap a genre pill (Wikidata finds the genre by name,
+  its English Wikipedia article gives the summary).
 - [ ] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).
 - [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
   AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.

@@ -2,6 +2,7 @@ import os
 import re
 from typing import Literal
 
+import requests
 import spotipy
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -11,7 +12,7 @@ from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
 from game import Claim, Game, GameError
-from genres import Genres
+from genres import GenreInfo, Genres
 from lyrics import Lyrics
 from music import SpotifyMusic
 
@@ -28,6 +29,7 @@ music = SpotifyMusic(sp)
 game = Game(music)
 lyrics = Lyrics(os.getenv("GENIUS_TOKEN"))
 genres = Genres()
+genre_info = GenreInfo()
 
 app = FastAPI()
 
@@ -200,6 +202,17 @@ def get_genres(artist: str = Query(min_length=1, max_length=200)):
     if found is None:
         raise HTTPException(502, "MusicBrainz didn't answer, try again")
     return {"genres": found}
+
+
+@app.get("/api/genre")
+def describe_genre(name: str = Query(min_length=1, max_length=100)):
+    try:
+        info = genre_info.describe(name)
+    except (requests.RequestException, KeyError, ValueError):
+        raise HTTPException(502, "Wikipedia didn't answer, try again") from None
+    if info is None:
+        raise HTTPException(404, f"No Wikipedia article found for {name}")
+    return info
 
 
 @app.post("/api/player/{action}")

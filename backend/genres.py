@@ -3,6 +3,7 @@
 import threading
 import time
 from collections import OrderedDict
+from urllib.parse import quote
 
 import requests
 
@@ -57,3 +58,46 @@ class Genres:
         if len(self.cache) > CACHE_SIZE:
             self.cache.popitem(last=False)
         return genres
+
+
+WIKIDATA = "https://www.wikidata.org/w/api.php"
+WIKIPEDIA_SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
+# A Wikidata hit only counts if its description says it's music: "rock" must not find the stone.
+MUSIC_WORDS = ("genre", "music", "style")
+
+
+class GenreInfo:
+    """A genre's short description: Wikidata finds the genre, its English Wikipedia article gives the summary."""
+
+    def __init__(self, session: requests.Session | None = None):
+        self.http = session or requests.Session()
+        self.cache: OrderedDict[str, dict | None] = OrderedDict()
+
+    def _json(self, url: str, **params) -> dict:
+        r = self.http.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+        r.raise_for_status()
+        return r.json()
+
+    def describe(self, name: str) -> dict | None:
+        """{"name", "summary", "url"}, or None when Wikipedia has no article for it. Raises on network errors."""
+        key = normalize(name)
+        if key in self.cache:
+            self.cache.move_to_end(key)
+            return self.cache[key]
+        found = self._json(WIKIDATA, action="wbsearchentities", search=name, language="en", type="item", limit=7, format="json")
+        item = next(
+            (x for x in found.get("search", []) if any(w in (x.get("description") or "").lower() for w in MUSIC_WORDS)),
+            None,
+        )
+        info = None
+        if item:
+            entity = self._json(WIKIDATA, action="wbgetentities", ids=item["id"], props="sitelinks/urls", sitefilter="enwiki", format="json")
+            link = entity["entities"][item["id"]].get("sitelinks", {}).get("enwiki")
+            if link:
+                page = self._json(WIKIPEDIA_SUMMARY + quote(link["title"].replace(" ", "_"), safe=""))
+                if page.get("extract"):
+                    info = {"name": name, "summary": page["extract"], "url": link.get("url")}
+        self.cache[key] = info
+        if len(self.cache) > CACHE_SIZE:
+            self.cache.popitem(last=False)
+        return info

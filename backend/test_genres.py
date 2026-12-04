@@ -60,3 +60,35 @@ def test_network_errors_are_not_cached():
     g, _ = make(http)
     assert g.for_artist("Zero 7") is None
     assert g.cache == {}
+
+
+from genres import GenreInfo  # noqa: E402
+
+
+class WikiHttp:
+    def __init__(self, search):
+        self.search, self.calls = search, []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls.append(url)
+        params = params or {}
+        if params.get("action") == "wbsearchentities":
+            return Resp({"search": self.search})
+        if params.get("action") == "wbgetentities":
+            return Resp({"entities": {params["ids"]: {"sitelinks": {"enwiki": {"title": "Trip hop", "url": "https://en.wikipedia.org/wiki/Trip_hop"}}}}})
+        assert url.endswith("/page/summary/Trip_hop")
+        return Resp({"extract": "Trip hop is a genre from Bristol."})
+
+
+def test_genre_description_from_wikipedia():
+    http = WikiHttp([{"id": "Q1", "description": "village in Poland"}, {"id": "Q205560", "description": "genre of electronic music"}])
+    info = GenreInfo(http).describe("trip hop")
+    assert info == {"name": "trip hop", "summary": "Trip hop is a genre from Bristol.", "url": "https://en.wikipedia.org/wiki/Trip_hop"}
+
+
+def test_non_music_hits_are_ignored_and_the_miss_is_cached():
+    http = WikiHttp([{"id": "Q8063", "description": "naturally occurring solid aggregate of minerals"}])
+    g = GenreInfo(http)
+    assert g.describe("rock") is None
+    g.describe("Rock")
+    assert len(http.calls) == 1

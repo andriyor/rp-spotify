@@ -26,6 +26,8 @@ function Icon({ name, className = 'size-5' }: { name: keyof typeof ICONS; classN
 const TICK_MS = 200
 const GENRE_RETRY_MS = 5000
 
+type GenreInfo = { summary: string; url: string | null }
+
 function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -101,6 +103,25 @@ export function NowPlaying() {
     }
   }, [artist])
   const shownGenres = genres && genres.artist === artist ? genres.list : []
+
+  // Tap a genre pill to read what the genre is; lookups are kept for the session.
+  const [openGenre, setOpenGenre] = useState<string | null>(null)
+  // null: Wikipedia has no article; 'error': the lookup failed, so tapping again retries.
+  const [genreInfo, setGenreInfo] = useState<Record<string, GenreInfo | null | 'error'>>({})
+  function toggleGenre(g: string) {
+    const failed = genreInfo[g] === 'error'
+    setOpenGenre(openGenre === g && !failed ? null : g)
+    if (g in genreInfo && !failed) return
+    setGenreInfo((cur) => {
+      const next = { ...cur }
+      delete next[g] // back to "Looking up…" while retrying
+      return next
+    })
+    api<GenreInfo>(`/api/genre?name=${encodeURIComponent(g)}`)
+      .then((d) => setGenreInfo((cur) => ({ ...cur, [g]: d })))
+      .catch((e) => setGenreInfo((cur) => ({ ...cur, [g]: e instanceof ApiError && e.status === 404 ? null : 'error' })))
+  }
+  const openInfo = openGenre ? genreInfo[openGenre] : undefined
 
   // Genius knows when the song first came out; Spotify's year is the edition playing.
   const released = lyrics?.trackId === trackId ? (lyrics?.data?.released ?? null) : null
@@ -209,11 +230,17 @@ export function NowPlaying() {
               {!np.hidden && shownGenres.length > 0 && (
                 <ul aria-label="Genres" className="mt-1.5 flex flex-wrap gap-1.5 overflow-hidden">
                   {shownGenres.map((g) => (
-                    <li
-                      key={g}
-                      className="rounded-full bg-fuchsia-400/15 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-200 capitalize ring-1 ring-fuchsia-400/30"
-                    >
-                      {g}
+                    <li key={g}>
+                      <button
+                        type="button"
+                        aria-expanded={openGenre === g}
+                        aria-controls="genre-info"
+                        title="What is this genre?"
+                        onClick={() => toggleGenre(g)}
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 transition ${openGenre === g ? 'bg-fuchsia-400 text-fuchsia-950 ring-fuchsia-300' : 'bg-fuchsia-400/15 text-fuchsia-200 ring-fuchsia-400/30 hover:bg-fuchsia-400/25'}`}
+                      >
+                        {g}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -233,6 +260,27 @@ export function NowPlaying() {
               </div>
             )}
           </div>
+
+          {openGenre && shownGenres.includes(openGenre) && (
+            <div id="genre-info" role="region" aria-label={`About ${openGenre}`} className="rounded-2xl bg-fuchsia-400/10 p-3 text-sm ring-1 ring-fuchsia-400/20">
+              {openInfo === undefined ? (
+                <p className="text-zinc-400">Looking up {openGenre}…</p>
+              ) : openInfo === null ? (
+                <p className="text-zinc-400">No Wikipedia article found for {openGenre}.</p>
+              ) : openInfo === 'error' ? (
+                <p className="text-zinc-400">Couldn’t reach Wikipedia. Tap the genre again to retry.</p>
+              ) : (
+                <>
+                  <p className="line-clamp-4 leading-relaxed text-zinc-200">{openInfo.summary}</p>
+                  {openInfo.url && (
+                    <a href={openInfo.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-fuchsia-300 underline">
+                      Read more on Wikipedia
+                    </a>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {track && (
             <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums">
