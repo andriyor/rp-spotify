@@ -1,5 +1,5 @@
-import type { GameState } from '../api'
-import { Avatar, Title } from './ui'
+import type { GameState } from '../../entities/game/model'
+import { Avatar, Title } from '../../shared/ui/ui'
 
 export function Header({ state: s }: { state: GameState }) {
   const me = s.players.find((p) => p.you)

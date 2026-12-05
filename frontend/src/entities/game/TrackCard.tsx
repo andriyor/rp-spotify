@@ -1,4 +1,4 @@
-import type { Track } from '../api'
+import type { Track } from './model'
 
 export function TrackCard({ track, large = false }: { track: Track; large?: boolean }) {
   const art = large ? 'size-48' : 'size-16'

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError, type GameState } from './api'
+import { api, ApiError } from '../../shared/api/client'
+import type { GameState } from './model'
 
 const ID_KEY = 'playerId'
 const NAME_KEY = 'playerName'

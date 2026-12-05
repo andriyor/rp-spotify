@@ -1,5 +1,5 @@
-import type { Player } from '../api'
-import { Avatar, Card } from './ui'
+import type { Player } from '../../entities/game/model'
+import { Avatar, Card } from '../../shared/ui/ui'
 
 const MEDALS = ['bg-amber-400 text-amber-950', 'bg-zinc-300 text-zinc-900', 'bg-orange-700 text-orange-50']
 

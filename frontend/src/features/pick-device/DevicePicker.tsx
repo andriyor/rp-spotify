@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { api, type Device, type GameState } from '../api'
-import { Button } from './ui'
+import { api } from '../../shared/api/client'
+import { Button } from '../../shared/ui/ui'
+import type { CurrentDevice, Device } from './model'
 
 export function DevicePicker({
   current,
   busy,
   onSelect,
 }: {
-  current: GameState['device']
+  current: CurrentDevice
   busy: boolean
   onSelect: (deviceId: string) => Promise<boolean>
 }) {

@@ -58,7 +58,7 @@ don't match a line, such as ones about a whole "[Intro]", are listed under **Mor
 ## Run
 
 ```sh
-cd backend && uv run uvicorn main:app --port 8000
+cd backend && uv run uvicorn main:app --port 8000 --reload   # restarts when a .py file changes
 cd frontend && pnpm install && pnpm dev   # http://127.0.0.1:5173
 ```
 
@@ -147,6 +147,14 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
   the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
 - **No icon dependency.** The Genius, MusicBrainz and YouTube marks are copied from Simple Icons (CC0) into
   `brandIcons.ts`; LRCLIB's is drawn as text like its favicon.
+- **Frontend in Feature-Sliced layers.** `frontend/src` is split by layer, and each layer only imports from
+  the ones below it, file by file (no `index.ts` barrels, which add files and slow Vite's dev reloads):
+  - `app/`: entry point and the Game / Now playing tabs.
+  - `pages/`: `game`, `now-playing` (data loading and layout).
+  - `widgets/`: page blocks such as `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`, `artist-info`.
+  - `features/`: user actions used in several places: `join-game`, `pick-device`, `explain-genre`.
+  - `entities/`: `game` (state, points, `useGame`), `song`, `artist` types.
+  - `shared/`: the API client and UI pieces (`Button`, `Card`, `SourceLink`, `YouTubeVideo`).
 - **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
 
 ## Tech debt
@@ -167,8 +175,8 @@ Known shortcuts, roughly worst first:
   kept on disk. The disk cache never shrinks: old rows are refreshed on use, never deleted.
 - **The video doesn't follow Spotify.** Once started it runs on its own; pausing, skipping or seeking in the app
   doesn't reach it.
-- **The frontend has no tests,** only type checks and lint. `Lyrics.tsx` and `NowPlaying.tsx` are each about 350
-  lines and hold several components (song info, artist box, video, source links) that could be split out.
+- **The frontend has no tests,** only type checks and lint. The layer rules (below) are kept by hand; no linter
+  such as Steiger checks them.
 - **Retry logic is ad hoc.** The page retries the artist look-up 3 times every 5 seconds; the backend retries
   MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
 - **Not checked by hand:** the song-end check (one extra poll when the song should finish), band members and

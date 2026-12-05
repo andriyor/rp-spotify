@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { Button, Card, ErrorBox, Input, Title } from './ui'
+import { Button, Card, ErrorBox, Input, Title } from '../../shared/ui/ui'
 
 export function JoinScreen({
   savedName,

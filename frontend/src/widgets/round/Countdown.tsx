@@ -1,4 +1,4 @@
-import type { GameState } from '../api'
+import type { GameState } from '../../entities/game/model'
 
 // Ring empties as time runs out; colour follows the points left.
 export function Countdown({ elapsed, points, config }: { elapsed: number; points: number; config: GameState['config'] }) {
