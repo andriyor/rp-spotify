@@ -11,6 +11,7 @@ import type { ArtistInfo } from "../../entities/artist/model";
 import { useArtist } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
 import { useLyrics, useNowPlaying, usePlayerControl } from "../../entities/song/queries";
+import { LibraryPicker } from "../../features/pick-from-library/LibraryPicker";
 import { useStoredState } from "../../shared/lib/useStoredState";
 import { SourceLink } from "../../shared/ui/SourceLink";
 import { YouTubeVideo } from "../../shared/ui/YouTubeVideo";
@@ -113,6 +114,8 @@ export function NowPlayingPage() {
           onSeek={(ms) => void seek(ms)}
         />
       )}
+
+      {shown && <LibraryPicker busy={action.isPending} onAct={act} />}
 
       {shown && track && lyrics.isPending && (
         <p className="text-center text-sm text-zinc-500">Looking up lyrics…</p>

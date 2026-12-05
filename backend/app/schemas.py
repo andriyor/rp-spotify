@@ -33,9 +33,12 @@ class TransferRequest(BaseModel):
     device_id: str
 
 
-class PlayInAlbumRequest(BaseModel):
-    track_uri: str = Field(pattern=r"^spotify:track:[A-Za-z0-9]{22}$")
-    album_uri: str = Field(pattern=r"^spotify:album:[A-Za-z0-9]{22}$")
+CONTEXT_URI = r"^spotify:(album|playlist):[A-Za-z0-9]{22}$"
+
+
+class PlayInContextRequest(BaseModel):
+    context_uri: str = Field(pattern=CONTEXT_URI)
+    track_uri: str | None = Field(None, pattern=r"^spotify:track:[A-Za-z0-9]{22}$")
 
 
 class SeekRequest(BaseModel):

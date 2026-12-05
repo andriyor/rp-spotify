@@ -58,6 +58,10 @@ def pick_original(playing: dict, found: list[dict]) -> dict | None:
     }
 
 
+def _image(item: dict) -> str | None:
+    return (item.get("images") or [{}])[-1].get("url")  # smallest, for a list
+
+
 def track_info(t: dict) -> dict:
     return {
         "name": t["name"],
@@ -130,15 +134,9 @@ class SpotifyMusic:
             return "Spotify playlist"
         except SPOTIFY_ERRORS as e:
             raise AppError(502, f"Spotify error: {e}") from e
-        tracks: list[dict] | None = []
+        tracks: list[dict] | None
         try:
-            page = self.sp.playlist_items(playlist_id, limit=50, additional_types=("track",))
-            while page:
-                for it in page["items"]:
-                    t = it.get("item") or it.get("track")  # field renamed to "item" in the Feb 2026 API
-                    if t and t.get("type") == "track" and not it.get("is_local") and t.get("uri"):
-                        tracks.append(t)
-                page = self.sp.next(page) if page.get("next") else None
+            tracks = self._playlist_tracks(playlist_id)
         except spotipy.SpotifyException as e:
             # Tracks are only readable for playlists you own or collaborate on.
             if e.http_status not in (403, 404):
@@ -150,6 +148,27 @@ class SpotifyMusic:
             raise AppError(400, "This playlist has no playable tracks")
         self.playlist_id, self.tracks, self.queue, self.last_uri = playlist_id, tracks, [], None
         return name
+
+    def _pages(self, page: dict) -> list[dict]:
+        """The items of a paged Spotify answer and all its following pages."""
+        items = []
+        while page:
+            items += page["items"]
+            page = self.sp.next(page) if page.get("next") else None
+        return items
+
+    def _playlist_tracks(self, playlist_id: str) -> list[dict]:
+        """A playlist's playable songs; raises SpotifyException 403/404 for playlists Spotify won't list."""
+        items = self._pages(self.sp.playlist_items(playlist_id, limit=50, additional_types=("track",)))
+        return [
+            t
+            for it in items
+            # field renamed to "item" in the Feb 2026 API
+            if (t := it.get("item") or it.get("track"))
+            and t.get("type") == "track"
+            and not it.get("is_local")
+            and t.get("uri")
+        ]
 
     def next_track(self) -> dict:
         device = self._device()
@@ -246,10 +265,70 @@ class SpotifyMusic:
         self.originals.put(track_id, result)
         return result
 
-    def play_in_album(self, track_uri: str, album_uri: str):
-        """Start a track within its album, so the album plays on after it."""
-        self._call(self.sp.start_playback, context_uri=album_uri, offset={"uri": track_uri})
+    def play_in_context(self, context_uri: str, track_uri: str | None = None):
+        """Start an album or playlist, at a track if given, so it plays on after it."""
+        offset = {"uri": track_uri} if track_uri else None
+        self._call(self.sp.start_playback, context_uri=context_uri, offset=offset)
         self._changed()
+
+    def library(self) -> dict:
+        """The host's playlists and saved albums, to start one from the Now playing tab."""
+        # shortcut: the first 50 of each, newest first; page through them if a library outgrows that.
+        playlists = self._call(self.sp.current_user_playlists, limit=50)["items"]
+        try:
+            albums = [it["album"] for it in self.sp.current_user_saved_albums(limit=50)["items"]]
+        except spotipy.SpotifyException as e:
+            if e.http_status != 403:
+                raise AppError(502, f"Spotify error: {e.msg}") from e
+            albums = None  # logged in before saved albums were asked for: shown after the next login
+        except SPOTIFY_ERRORS as e:
+            raise AppError(502, f"Spotify error: {e}") from e
+        return {
+            "playlists": [
+                {
+                    "uri": p["uri"],
+                    "name": p["name"],
+                    "image": _image(p),
+                    "by": (p.get("owner") or {}).get("display_name"),
+                }
+                for p in playlists
+                if p  # Spotify sends null for playlists it can't show
+            ],
+            "albums": albums
+            and [
+                {
+                    "uri": a["uri"],
+                    "name": a["name"],
+                    "image": _image(a),
+                    "by": ", ".join(x["name"] for x in a["artists"]),
+                }
+                for a in albums
+            ],
+        }
+
+    def context_tracks(self, context_uri: str) -> list[dict]:
+        """The songs of an album or playlist, in order."""
+        kind, cid = context_uri.split(":")[1:]
+        try:
+            found = self._pages(self.sp.album_tracks(cid, limit=50)) if kind == "album" else self._playlist_tracks(cid)
+        except spotipy.SpotifyException as e:
+            if e.http_status in (403, 404):
+                # Spotify lists the songs only of playlists you own or collaborate on; the playlist still plays.
+                raise AppError(
+                    403, "Spotify doesn't list this playlist's songs. Play it from the start instead."
+                ) from e
+            raise AppError(502, f"Spotify error: {e.msg}") from e
+        except SPOTIFY_ERRORS as e:
+            raise AppError(502, f"Spotify error: {e}") from e
+        return [
+            {
+                "uri": t["uri"],
+                "name": t["name"],
+                "artists": ", ".join(a["name"] for a in t["artists"]),
+                "duration_ms": t["duration_ms"],
+            }
+            for t in found
+        ]
 
     def track(self, track_id: str) -> dict:
         t = self._call(self.sp.track, track_id)

@@ -14,17 +14,20 @@ from app.services.cache import MISS, Store
 from app.services.game import Game
 from app.services.music import SpotifyMusic
 
+# What every saved token has. spotipy drops a saved token missing any of these (and then prompts on stdin), so a
+# scope added later goes in LOGIN_SCOPE only: hosts get it at their next login, and old tokens keep working.
 SCOPE = "user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative"
+LOGIN_SCOPE = SCOPE + " user-library-read"  # saved albums
 
 
-def oauth(cache_handler) -> SpotifyOAuth:
+def oauth(cache_handler, scope: str = SCOPE) -> SpotifyOAuth:
     # Reads SPOTIPY_CLIENT_ID / SPOTIPY_CLIENT_SECRET / SPOTIPY_REDIRECT_URI from env.
-    return SpotifyOAuth(scope=SCOPE, cache_handler=cache_handler, open_browser=False)
+    return SpotifyOAuth(scope=scope, cache_handler=cache_handler, open_browser=False)
 
 
 def exchange(code: str) -> tuple[dict, dict]:
     """Spotify's login code -> (token, the account's profile)."""
-    token = oauth(MemoryCacheHandler()).get_access_token(code, as_dict=True, check_cache=False)
+    token = oauth(MemoryCacheHandler(), LOGIN_SCOPE).get_access_token(code, as_dict=True, check_cache=False)
     return token, spotipy.Spotify(auth=token["access_token"]).current_user()
 
 
@@ -80,7 +83,7 @@ class Hosts:
                     self._host(user_id, profile.get("name") or user_id, profile.get("image"))
 
     def authorize_url(self, state: str) -> str:
-        return oauth(MemoryCacheHandler()).get_authorize_url(state=state)
+        return oauth(MemoryCacheHandler(), LOGIN_SCOPE).get_authorize_url(state=state)
 
     def login(self, code: str) -> str:
         """Finish a Spotify login: keep the host's token and return a new session id for their browser."""

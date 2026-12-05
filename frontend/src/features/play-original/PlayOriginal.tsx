@@ -21,7 +21,10 @@ export function PlayOriginal({
       type="button"
       disabled={busy}
       onClick={() =>
-        void onAct("/api/play-in-album", { track_uri: original.uri, album_uri: original.album_uri })
+        void onAct("/api/play-in-context", {
+          track_uri: original.uri,
+          context_uri: original.album_uri,
+        })
       }
       title={`Play “${original.name}” from ${original.album} (${original.year})`}
       className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-400/10 py-0.5 pr-2.5 pl-0.5 text-xs ring-1 ring-emerald-400/30 transition hover:bg-emerald-400/20 disabled:opacity-50"

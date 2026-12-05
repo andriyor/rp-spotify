@@ -13,7 +13,7 @@ from app.dependencies import (
     LyricsDep,
     MusicBrainzDep,
 )
-from app.schemas import PlayInAlbumRequest, SeekRequest, TransferRequest
+from app.schemas import CONTEXT_URI, PlayInContextRequest, SeekRequest, TransferRequest
 
 router = APIRouter(prefix="/api", tags=["now playing"])
 
@@ -53,10 +53,20 @@ def get_original(track_id: str, host: HostBetweenRounds):
     return {"original": host.music.original(track_id)}
 
 
-@router.post("/play-in-album")
-def play_in_album(req: PlayInAlbumRequest, host: HostBetweenRounds):
-    host.music.play_in_album(req.track_uri, req.album_uri)
+@router.post("/play-in-context")
+def play_in_context(req: PlayInContextRequest, host: HostBetweenRounds):
+    host.music.play_in_context(req.context_uri, req.track_uri)
     return {"ok": True}
+
+
+@router.get("/library")
+def library(host: HostBetweenRounds):
+    return host.music.library()
+
+
+@router.get("/library/tracks")
+def library_tracks(host: HostBetweenRounds, uri: str = Query(pattern=CONTEXT_URI)):
+    return {"tracks": host.music.context_tracks(uri)}
 
 
 @router.get("/artist")

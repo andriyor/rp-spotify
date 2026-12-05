@@ -342,7 +342,8 @@ for private use with your own account; don't run it publicly or for a business.
 
 - [x] Seek: tap a lyric line or the progress bar to jump there.
 - [ ] Volume, shuffle and repeat controls, and a view of the queue.
-- [ ] Start something from the tab (search, or pick one of your playlists) instead of only following what plays.
+- [x] Start something from the tab: pick a song from one of your playlists or saved albums.
+- [ ] Search Spotify from the tab, to start a song that isn't in your library.
 - [ ] A timing offset per song, for LRCLIB lyrics that run early or late.
 - [ ] Word-by-word highlighting where LRCLIB has enhanced (per-word) timings.
 - [ ] A fallback when LRCLIB has no lyrics: Genius's API has no lyrics text, so this needs another source.

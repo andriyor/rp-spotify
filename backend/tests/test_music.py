@@ -322,3 +322,43 @@ def test_original_of_a_mix_is_the_first_release_of_that_mix():
         playing,
     ]
     assert pick_original(playing, found)["album"] == "Destiny"
+
+
+class LibrarySp(FakeSp):
+    albums_forbidden = False
+
+    def current_user_playlists(self, limit):
+        return {
+            "items": [
+                {"uri": "spotify:playlist:p", "name": "Mine", "images": [], "owner": {"display_name": "Me"}},
+                None,
+            ]
+        }
+
+    def current_user_saved_albums(self, limit):
+        if self.albums_forbidden:
+            raise spotipy.SpotifyException(403, -1, "Insufficient client scope")
+        album = {"uri": "spotify:album:a", "name": "LP", "images": [{"url": "big"}, {"url": "small"}]}
+        return {"items": [{"album": {**album, "artists": [{"name": "A"}, {"name": "B"}]}}]}
+
+    def album_tracks(self, album_id, limit):
+        return {"items": [{**track(1), "duration_ms": 1000}], "next": None}
+
+
+def test_library_lists_playlists_and_albums_and_tolerates_an_old_login():
+    sp = LibrarySp()
+    lib = SpotifyMusic(sp).library()
+    assert lib["playlists"] == [{"uri": "spotify:playlist:p", "name": "Mine", "image": None, "by": "Me"}]
+    assert lib["albums"] == [{"uri": "spotify:album:a", "name": "LP", "image": "small", "by": "A, B"}]
+    sp.albums_forbidden = True  # token from before user-library-read was asked for
+    assert SpotifyMusic(sp).library()["albums"] is None
+
+
+def test_context_tracks_of_an_album_and_an_unlistable_playlist():
+    m = SpotifyMusic(LibrarySp())
+    assert m.context_tracks("spotify:album:a") == [
+        {"uri": "spotify:track:1", "name": "T1", "artists": "A", "duration_ms": 1000}
+    ]
+    with pytest.raises(AppError) as e:
+        SpotifyMusic(LibrarySp(forbidden=True)).context_tracks(f"spotify:playlist:{PID}")
+    assert e.value.status == 403
