@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { Annotation, ArtistInfo, LyricsData } from '../api'
+import { BRAND_ICONS } from './brandIcons'
 import { Card } from './ui'
 
 // Highlight a line slightly early: the eye reads ahead of the voice.
@@ -16,6 +17,36 @@ function currentLine(data: LyricsData, positionMs: number): number {
   return current
 }
 
+function SourceLink({ href, source, label }: { href: string; source: 'genius' | 'musicbrainz' | 'lrclib'; label?: string }) {
+  const icon = BRAND_ICONS[source]
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex w-fit items-center gap-2 rounded-full bg-white/5 py-1 pr-3 pl-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
+    >
+      {/* The mark on a tile of the brand's colour, like the apps' own icons: readable on the dark theme. */}
+      <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full ring-1 ring-white/20" style={{ background: icon.color }}>
+        {icon.path ? (
+          <svg viewBox="0 0 24 24" className="size-3" fill={icon.ink}>
+            <path d={icon.path} />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" className="size-4" fill={icon.ink} fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="system-ui, sans-serif">
+            {icon.text?.map((t, i) => (
+              <text key={t} x="12" y={11 + i * 8}>
+                {t}
+              </text>
+            ))}
+          </svg>
+        )}
+      </span>
+      <span>{label ?? `On ${icon.name}`}</span>
+    </a>
+  )
+}
+
 function Notes({ notes, empty }: { notes: Annotation[]; empty: string }) {
   if (notes.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>
   return (
@@ -23,11 +54,7 @@ function Notes({ notes, empty }: { notes: Annotation[]; empty: string }) {
       {notes.map((n) => (
         <div key={`${n.id}-${n.start}`} className="flex flex-col gap-1">
           <p className="text-sm leading-relaxed whitespace-pre-line text-zinc-200">{n.text}</p>
-          {n.url && (
-            <a href={n.url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
-              On Genius
-            </a>
-          )}
+          {n.url && <SourceLink href={n.url} source="genius" />}
         </div>
       ))}
     </div>
@@ -155,17 +182,13 @@ function AboutArtist({ artist: a }: { artist: ArtistInfo }) {
         <details>
           <summary className="cursor-pointer font-semibold text-zinc-300">Bio</summary>
           <p className="mt-2 leading-relaxed whitespace-pre-line text-zinc-400">{a.bio}</p>
-          {a.genius_artist_url && (
-            <a href={a.genius_artist_url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
-              On Genius
-            </a>
-          )}
         </details>
       )}
-      {a.musicbrainz_url && (
-        <a href={a.musicbrainz_url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
-          On MusicBrainz
-        </a>
+      {(a.genius_artist_url || a.musicbrainz_url) && (
+        <div className="flex flex-wrap gap-4">
+          {a.genius_artist_url && <SourceLink href={a.genius_artist_url} source="genius" />}
+          {a.musicbrainz_url && <SourceLink href={a.musicbrainz_url} source="musicbrainz" />}
+        </div>
       )}
     </section>
   )
@@ -283,10 +306,11 @@ export function Lyrics({
           </details>
         )}
 
-        {data.genius_url && (
-          <a href={data.genius_url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
-            This song on Genius
-          </a>
+        {(data.genius_url || data.lrclib_url) && (
+          <div className="flex flex-wrap gap-4">
+            {data.genius_url && <SourceLink href={data.genius_url} source="genius" label="This song on Genius" />}
+            {data.lrclib_url && <SourceLink href={data.lrclib_url} source="lrclib" label="Lyrics on LRCLIB" />}
+          </div>
         )}
       </Card>
 

@@ -130,12 +130,13 @@ class Lyrics:
             return hit
         failed = False
         try:
-            lines, synced = self._lrclib(artists[0], title, album, duration_ms / 1000)
+            lines, synced, lrclib_url = self._lrclib(artists[0], title, album, duration_ms / 1000)
         except requests.RequestException:
-            lines, synced, failed = [], False, True
+            lines, synced, lrclib_url, failed = [], False, None, True
         result = {
             "lines": lines,
             "synced": synced,
+            "lrclib_url": lrclib_url,
             "annotations": [],
             "other_notes": [],
             "description": None,
@@ -184,7 +185,7 @@ class Lyrics:
             self.bios.popitem(last=False)
         return bio
 
-    def _lrclib(self, artist: str, title: str, album: str, duration_s: float) -> tuple[list[dict], bool]:
+    def _lrclib(self, artist: str, title: str, album: str, duration_s: float) -> tuple[list[dict], bool, str | None]:
         r = self.http.get(
             f"{LRCLIB}/get",
             params={"artist_name": artist, "track_name": title, "album_name": album, "duration": round(duration_s)},
@@ -209,11 +210,12 @@ class Lyrics:
                 None,
             )
         if not found:
-            return [], False
+            return [], False, None
+        url = f"https://lrclib.net/tracks/{found['id']}" if found.get("id") else None
         if found.get("syncedLyrics"):
-            return parse_lrc(found["syncedLyrics"]), True
+            return parse_lrc(found["syncedLyrics"]), True, url
         plain = found.get("plainLyrics") or ""
-        return [{"t_ms": None, "text": line.strip()} for line in plain.splitlines()], False
+        return [{"t_ms": None, "text": line.strip()} for line in plain.splitlines()], False, url
 
     def _genius(self, path: str, **params) -> dict:
         r = self.http.get(

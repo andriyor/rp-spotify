@@ -83,6 +83,7 @@ export type LyricsData = {
   other_notes: OtherNote[]
   description: string | null
   genius_url: string | null
+  lrclib_url: string | null
   credits: { label: string; names: string[] }[]
   released: { date: string | null; year: string } | null
   relations: { type: string; songs: { title: string; url: string | null }[] }[]

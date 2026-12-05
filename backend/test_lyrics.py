@@ -93,7 +93,7 @@ def song(title="Slow Tide", artist="Mara Vale", id_=7):
 
 def routes(hits):
     return {
-        "/api/get": FakeResponse({"syncedLyrics": "[00:01.00]I wrote your name across the water\n[00:04.00]Other line"}),
+        "/api/get": FakeResponse({"id": 42, "syncedLyrics": "[00:01.00]I wrote your name across the water\n[00:04.00]Other line"}),
         "/search": FakeResponse({"response": {"hits": hits}}),
         "/referents": FakeResponse(
             {
@@ -131,6 +131,7 @@ def test_lyrics_with_matched_annotations_and_description():
     lyr = Lyrics("token", FakeHttp(routes([song()])))
     out = lyr.get("t1", ["Mara Vale"], "Slow Tide - Remastered", "Album", 200000)
     assert out["synced"] and out["lines"][0] == {"t_ms": 1000, "text": "I wrote your name across the water"}
+    assert out["lrclib_url"] == "https://lrclib.net/tracks/42"
     assert [(a["start"], a["text"]) for a in out["annotations"]] == [(0, "About writing in water.")]  # unreviewed one dropped
     assert out["description"] == "A song about patience." and out["genius_url"] == "https://genius.com/song"
     assert out["credits"] == [{"label": "Written by", "names": ["Mara Vale", "Ines Roe"]}, {"label": "Bass", "names": ["Tom Lark"]}]
