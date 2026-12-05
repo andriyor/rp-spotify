@@ -1,9 +1,9 @@
 import pytest
 import spotipy
 
-import music
-from game import GameError
-from music import SpotifyMusic
+from app import music
+from app.game import GameError
+from app.music import SpotifyMusic
 
 PID = "p" * 22
 

@@ -1,6 +1,6 @@
 import requests
 
-from genres import MusicBrainz
+from app.genres import MusicBrainz
 
 
 class Resp:
@@ -82,7 +82,7 @@ def test_network_errors_are_not_cached():
     assert g.cache.memory == {}
 
 
-from genres import GenreInfo  # noqa: E402
+from app.genres import GenreInfo  # noqa: E402
 
 
 class WikiHttp:

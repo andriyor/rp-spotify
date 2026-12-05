@@ -8,7 +8,7 @@ import requests
 import spotipy
 from spotipy.oauth2 import SpotifyOauthError
 
-from game import GameError
+from app.game import GameError
 
 # Every open Now playing page polls; within this window they all share one Spotify request.
 NOW_PLAYING_TTL_S = 2.0

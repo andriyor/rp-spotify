@@ -11,11 +11,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
-from cache import Store
-from game import Claim, Game, GameError
-from genres import GenreInfo, MusicBrainz
-from lyrics import Lyrics
-from music import SpotifyMusic
+from app.cache import Store
+from app.game import Claim, Game, GameError
+from app.genres import GenreInfo, MusicBrainz
+from app.lyrics import Lyrics
+from app.music import SpotifyMusic
 
 load_dotenv()
 

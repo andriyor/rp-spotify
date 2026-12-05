@@ -4,7 +4,7 @@ os.environ.setdefault("SPOTIPY_CLIENT_ID", "x")
 os.environ.setdefault("SPOTIPY_CLIENT_SECRET", "x")
 os.environ.setdefault("SPOTIPY_REDIRECT_URI", "http://127.0.0.1:5173/api/callback")
 
-from main import parse_playlist_id  # noqa: E402
+from app.main import parse_playlist_id  # noqa: E402
 
 ID = "37i9dQZF1DXcBWIGoYBM5M"
 
@@ -21,7 +21,7 @@ def test_parse_playlist_id():
 import pytest  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 
-import main  # noqa: E402
+from app import main  # noqa: E402
 
 TRACK = "4uLU6hMCjMI75M1A2tKUQC"
 

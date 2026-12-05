@@ -58,7 +58,7 @@ don't match a line, such as ones about a whole "[Intro]", are listed under **Mor
 ## Run
 
 ```sh
-cd backend && uv run uvicorn main:app --port 8000 --reload   # restarts when a .py file changes
+cd backend && uv run uvicorn app.main:app --port 8000 --reload   # restarts when a .py file changes
 cd frontend && pnpm install && pnpm dev   # http://127.0.0.1:5173
 ```
 

@@ -5,7 +5,7 @@ import re
 import unicodedata
 import requests
 
-from cache import MISS, Cache, Store
+from app.cache import MISS, Cache, Store
 
 LRCLIB = "https://lrclib.net/api"
 GENIUS = "https://api.genius.com"

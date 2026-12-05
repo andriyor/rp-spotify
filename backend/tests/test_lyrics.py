@@ -1,6 +1,6 @@
 import requests
 
-from lyrics import Lyrics, clean_title, match_annotations, normalize, parse_lrc
+from app.lyrics import Lyrics, clean_title, match_annotations, normalize, parse_lrc
 
 
 def ref(fragment, text="meaning"):
@@ -220,7 +220,7 @@ def test_artist_bio_only_for_the_exact_artist():
 
 
 def test_youtube_id_only_from_a_well_formed_link():
-    from lyrics import YOUTUBE_ID
+    from app.lyrics import YOUTUBE_ID
 
     assert YOUTUBE_ID.search("https://youtu.be/ZIka1GZXZUc").group(1) == "ZIka1GZXZUc"
     assert YOUTUBE_ID.search("http://www.youtube.com/watch?feature=x&v=ZIka1GZXZUc").group(1) == "ZIka1GZXZUc"

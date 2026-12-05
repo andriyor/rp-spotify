@@ -1,6 +1,6 @@
-from cache import MAX_AGE_S, MISS, Cache, Store
-from lyrics import Lyrics
-from test_lyrics import FakeHttp, routes, song
+from app.cache import MAX_AGE_S, MISS, Cache, Store
+from app.lyrics import Lyrics
+from tests.test_lyrics import FakeHttp, routes, song
 
 
 def test_answers_survive_a_restart(tmp_path):

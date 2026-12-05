@@ -1,6 +1,6 @@
 import pytest
 
-from game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, GameError, claim_points, points_at
+from app.game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, GameError, claim_points, points_at
 
 TRACK = {"name": "Song", "artists": "Band", "image": None, "uri": "spotify:track:1"}
 
