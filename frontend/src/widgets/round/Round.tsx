@@ -4,7 +4,7 @@ import type { Act } from '../../entities/game/useGame'
 import { Countdown } from './Countdown'
 import { Avatar, Button, Card } from '../../shared/ui/ui'
 
-const CLAIMS: [Claim, string][] = [
+const CLAIMS: Array<[Claim, string]> = [
   ['title', 'Title'],
   ['artist', 'Artist'],
   ['both', 'Both'],

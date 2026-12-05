@@ -2,8 +2,8 @@ import type { useGenreInfo } from './useGenreInfo'
 
 type Genres = ReturnType<typeof useGenreInfo>
 
-export function GenrePills({ genres, openGenre, toggleGenre }: { genres: string[] } & Pick<Genres, 'openGenre' | 'toggleGenre'>) {
-  if (genres.length === 0) return null
+export function GenrePills({ genres, openGenre, toggleGenre }: { genres: Array<string> } & Pick<Genres, 'openGenre' | 'toggleGenre'>) {
+  if (genres.length === 0) {return null}
   return (
     <ul aria-label="Genres" className="mt-1.5 flex flex-wrap gap-1.5 overflow-hidden">
                   {genres.map((g) => (
@@ -24,8 +24,8 @@ export function GenrePills({ genres, openGenre, toggleGenre }: { genres: string[
   )
 }
 
-export function GenrePanel({ genres, openGenre, info }: { genres: string[] } & Pick<Genres, 'openGenre' | 'info'>) {
-  if (!openGenre || !genres.includes(openGenre)) return null
+export function GenrePanel({ genres, openGenre, info }: { genres: Array<string> } & Pick<Genres, 'openGenre' | 'info'>) {
+  if (!openGenre || !genres.includes(openGenre)) {return null}
   return (
     <div id="genre-info" role="region" aria-label={`About ${openGenre}`} className="rounded-2xl bg-fuchsia-400/10 p-3 text-sm ring-1 ring-fuchsia-400/20">
               {info === undefined ? (

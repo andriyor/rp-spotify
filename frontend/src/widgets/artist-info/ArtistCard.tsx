@@ -4,7 +4,7 @@ import { SourceLink } from '../../shared/ui/SourceLink'
 const year = (date: string | null | undefined) => date?.slice(0, 4) ?? null
 
 // "Group · London, United Kingdom · 1997–now", or "Person · Compton, United States · born 1987".
-function artistFacts(a: ArtistInfo): string[] {
+function artistFacts(a: ArtistInfo): Array<string> {
   const place = [...new Set([a.begin_area, a.area].filter(Boolean))].join(', ')
   const [begin, end] = [year(a.begin), year(a.end)]
   const years =
@@ -20,7 +20,7 @@ export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
   // Someone who left and rejoined counts as current.
   const current = unique(false)
   const past = unique(true).filter((n) => !current.includes(n))
-  if (facts.length === 0 && !a.bio && current.length + past.length === 0) return null
+  if (facts.length === 0 && !a.bio && current.length + past.length === 0) {return null}
   return (
     <section aria-label={`About ${a.name}`} className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10">
       <h2 className="font-semibold text-zinc-200">{a.name}</h2>

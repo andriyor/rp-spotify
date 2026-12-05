@@ -2,7 +2,7 @@
 export type NowPlayingTrack = {
   id: string
   name: string
-  artists: string[]
+  artists: Array<string>
   album: string
   year: string | null
   image: string | null
@@ -24,15 +24,15 @@ export type Annotation = { id: number; start: number; end: number; text: string;
 export type OtherNote = { id: number; fragment: string; text: string; url: string | null }
 
 export type LyricsData = {
-  lines: LyricLine[]
+  lines: Array<LyricLine>
   synced: boolean
-  annotations: Annotation[]
-  other_notes: OtherNote[]
+  annotations: Array<Annotation>
+  other_notes: Array<OtherNote>
   description: string | null
   genius_url: string | null
   lrclib_url: string | null
   youtube_id: string | null
-  credits: { label: string; names: string[] }[]
+  credits: Array<{ label: string; names: Array<string> }>
   released: { date: string | null; year: string } | null
-  relations: { type: string; songs: { title: string; url: string | null }[] }[]
+  relations: Array<{ type: string; songs: Array<{ title: string; url: string | null }> }>
 }

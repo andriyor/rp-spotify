@@ -17,6 +17,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
+      type="button"
       {...props}
       className={`rounded-2xl px-4 py-3 font-semibold transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400/60 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${VARIANTS[variant]} ${className}`}
     />
@@ -54,7 +55,7 @@ const AVATAR_COLORS = [
 ]
 
 export function Avatar({ name, size = 'size-8' }: { name: string; size?: string }) {
-  const hash = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0)
+  const hash = Array.from(name).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0)
   return (
     <span
       aria-hidden="true"

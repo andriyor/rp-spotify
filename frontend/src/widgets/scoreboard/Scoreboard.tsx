@@ -3,7 +3,7 @@ import { Avatar, Card } from '../../shared/ui/ui'
 
 const MEDALS = ['bg-amber-400 text-amber-950', 'bg-zinc-300 text-zinc-900', 'bg-orange-700 text-orange-50']
 
-export function Scoreboard({ players }: { players: Player[] }) {
+export function Scoreboard({ players }: { players: Array<Player> }) {
   return (
     <Card>
       <h2 className="mb-3 text-sm font-semibold tracking-widest text-zinc-400 uppercase">Scores</h2>

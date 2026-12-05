@@ -19,7 +19,7 @@ export type GameState = {
   result: 'correct' | 'wrong' | 'timeout' | 'passed' | null
   track: Track | null
   joined: boolean
-  players: Player[]
+  players: Array<Player>
   config: { step_seconds: number; max_points: number; round_seconds: number }
   spotify_ready: boolean
 }

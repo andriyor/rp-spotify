@@ -31,7 +31,7 @@ function Related({ songs }: { songs: LyricsData['relations'][number]['songs'] })
 
 type Row = { label: string; value: ReactNode }
 
-function Rows({ rows }: { rows: Row[] }) {
+function Rows({ rows }: { rows: Array<Row> }) {
   return (
     <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5">
       {rows.map((r, i) => (
@@ -47,16 +47,17 @@ function Rows({ rows }: { rows: Row[] }) {
 // Always shown; the rest of the credits (players, engineers) fold away so a big studio song doesn't fill the page.
 const MAIN_CREDITS = ['Written by', 'Produced by']
 
+const credit = (c: LyricsData['credits'][number]) => ({ label: c.label, value: <>{c.names.join(', ')}</> })
+
 // Credits, samples and covers, and the Genius description: what's behind the song.
 export function SongInfo({ data }: { data: LyricsData }) {
-  const credit = (c: LyricsData['credits'][number]) => ({ label: c.label, value: <>{c.names.join(', ')}</> })
   const rows = [
     ...data.credits.filter((c) => MAIN_CREDITS.includes(c.label)).map(credit),
     ...(data.released?.date ? [{ label: 'First released', value: <>{data.released.date}</> }] : []),
     ...data.relations.map((r) => ({ label: r.type, value: <Related songs={r.songs} /> })),
   ]
   const more = data.credits.filter((c) => !MAIN_CREDITS.includes(c.label)).map(credit)
-  if (rows.length === 0 && more.length === 0 && !data.description) return null
+  if (rows.length === 0 && more.length === 0 && !data.description) {return null}
   return (
     <section aria-label="About the song" className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10">
       {rows.length > 0 && <Rows rows={rows} />}

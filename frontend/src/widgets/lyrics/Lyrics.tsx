@@ -9,16 +9,16 @@ const LEAD_MS = 300
 const USER_SCROLL_PAUSE_MS = 5000
 
 function currentLine(data: LyricsData, positionMs: number): number {
-  if (!data.synced) return -1
+  if (!data.synced) {return -1}
   let current = -1
   data.lines.forEach((line, i) => {
-    if (line.t_ms !== null && line.t_ms <= positionMs + LEAD_MS) current = i
+    if (line.t_ms !== null && line.t_ms <= positionMs + LEAD_MS) {current = i}
   })
   return current
 }
 
-function Notes({ notes, empty }: { notes: Annotation[]; empty: string }) {
-  if (notes.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>
+function Notes({ notes, empty }: { notes: Array<Annotation>; empty: string }) {
+  if (notes.length === 0) {return <p className="text-sm text-zinc-500">{empty}</p>}
   return (
     <div className="flex flex-col gap-3">
       {notes.map((n) => (
@@ -46,14 +46,14 @@ export function Lyrics({
   after?: ReactNode
 }) {
   const [pinned, setPinned] = useState<number | null>(null)
-  const lineRefs = useRef<(HTMLElement | null)[]>([])
+  const lineRefs = useRef<Array<HTMLElement | null>>([])
   const lastUserScroll = useRef(0)
   const current = currentLine(data, positionMs)
 
   const notesByLine = useMemo(() => {
-    const map = new Map<number, Annotation[]>()
+    const map = new Map<number, Array<Annotation>>()
     for (const a of data.annotations)
-      for (let i = a.start; i <= a.end; i++) map.set(i, [...(map.get(i) ?? []), a])
+      {for (let i = a.start; i <= a.end; i++) {map.set(i, [...(map.get(i) ?? []), a])}}
     return map
   }, [data])
 
@@ -68,7 +68,7 @@ export function Lyrics({
   }, [])
 
   useEffect(() => {
-    if (current < 0 || Date.now() - lastUserScroll.current < USER_SCROLL_PAUSE_MS) return
+    if (current < 0 || Date.now() - lastUserScroll.current < USER_SCROLL_PAUSE_MS) {return}
     lineRefs.current[current]?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [current])
 
@@ -76,8 +76,8 @@ export function Lyrics({
   const focusNotes = useMemo(() => (focus >= 0 ? (notesByLine.get(focus) ?? []) : []), [focus, notesByLine])
   // Keep the last explanation up between annotated lines instead of blanking the panel every line.
   // The parent keys this component by track, so a new song starts empty.
-  const [lastNotes, setLastNotes] = useState<Annotation[]>([])
-  if (focusNotes.length > 0 && focusNotes !== lastNotes) setLastNotes(focusNotes)
+  const [lastNotes, setLastNotes] = useState<Array<Annotation>>([])
+  if (focusNotes.length > 0 && focusNotes !== lastNotes) {setLastNotes(focusNotes)}
   const panelNotes = pinned !== null || focusNotes.length > 0 ? focusNotes : lastNotes
   const hasNotes = data.annotations.length > 0
 
@@ -108,7 +108,7 @@ export function Lyrics({
                       type="button"
                       aria-expanded={notes ? pinned === i : undefined}
                       onClick={() => {
-                        if (line.t_ms !== null) onSeek(line.t_ms)
+                        if (line.t_ms !== null) {onSeek(line.t_ms)}
                         setPinned(notes && pinned !== i ? i : null)
                       }}
                       className={`text-left text-lg leading-snug transition hover:text-white ${tone} ${notes ? 'underline decoration-fuchsia-400/60 decoration-dotted underline-offset-4' : ''} ${pinned === i ? 'rounded bg-fuchsia-400/10' : ''}`}

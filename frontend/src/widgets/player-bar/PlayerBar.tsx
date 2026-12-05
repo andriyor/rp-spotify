@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { NowPlayingState } from '../../entities/song/model'
+import type { Body } from '../../shared/api/client'
 import { GenrePanel, GenrePills } from '../../features/explain-genre/GenreInfo'
 import { useGenreInfo } from '../../features/explain-genre/useGenreInfo'
 import { DevicePicker } from '../../features/pick-device/DevicePicker'
@@ -32,11 +33,11 @@ function clock(ms: number): string {
 type Props = {
   np: NowPlayingState
   positionMs: number
-  genres: string[]
+  genres: Array<string>
   // The first release when Genius knows an earlier one than the edition playing.
   released: { date: string | null; year: string } | null
   busy: boolean
-  onAct: (path: string, body?: object) => Promise<boolean>
+  onAct: (path: string, body?: Body) => Promise<boolean>
   onSeek: (ms: number) => void
 }
 
@@ -49,7 +50,7 @@ export function PlayerBar({ np, positionMs: position, genres, released, busy, on
   // Where the progress slider is while it's being dragged; sent to Spotify on release.
   const [dragMs, setDragMs] = useState<number | null>(null)
   function commitDrag() {
-    if (dragMs === null) return
+    if (dragMs === null) {return}
     onSeek(dragMs)
     setDragMs(null)
   }

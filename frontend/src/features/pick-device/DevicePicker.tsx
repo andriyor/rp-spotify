@@ -12,15 +12,15 @@ export function DevicePicker({
   busy: boolean
   onSelect: (deviceId: string) => Promise<boolean>
 }) {
-  const [devices, setDevices] = useState<Device[] | null>(null)
+  const [devices, setDevices] = useState<Array<Device> | null>(null)
   const [error, setError] = useState('')
 
   async function load() {
     setError('')
     try {
-      setDevices((await api<{ devices: Device[] }>('/api/devices')).devices)
-    } catch (e) {
-      setError((e as Error).message)
+      setDevices((await api<{ devices: Array<Device> }>('/api/devices')).devices)
+    } catch (error_) {
+      setError((error_ as Error).message)
     }
   }
 
@@ -49,7 +49,7 @@ export function DevicePicker({
               className="flex flex-col items-start gap-0.5 text-left"
               disabled={busy || d.is_restricted || d.id === current?.id}
               onClick={async () => {
-                if (await onSelect(d.id)) setDevices(null)
+                if (await onSelect(d.id)) {setDevices(null)}
               }}
             >
               <span className="w-full truncate">{d.name}</span>

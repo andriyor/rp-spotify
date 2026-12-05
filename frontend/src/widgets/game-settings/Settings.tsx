@@ -9,7 +9,7 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
   async function setPlaylist(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
-    if (await act('/api/playlist', { url: String(new FormData(form).get('url')) })) form.reset()
+    if (await act('/api/playlist', { url: String(new FormData(form).get('url')) })) {form.reset()}
   }
 
   return (

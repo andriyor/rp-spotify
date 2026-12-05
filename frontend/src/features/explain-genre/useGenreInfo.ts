@@ -11,7 +11,7 @@ export function useGenreInfo() {
   function toggleGenre(g: string) {
     const failed = genreInfo[g] === 'error'
     setOpenGenre(openGenre === g && !failed ? null : g)
-    if (g in genreInfo && !failed) return
+    if (g in genreInfo && !failed) {return}
     setGenreInfo((cur) => {
       const next = { ...cur }
       delete next[g] // back to "Looking up…" while retrying
@@ -19,7 +19,7 @@ export function useGenreInfo() {
     })
     api<GenreInfo>(`/api/genre?name=${encodeURIComponent(g)}`)
       .then((d) => setGenreInfo((cur) => ({ ...cur, [g]: d })))
-      .catch((e) => setGenreInfo((cur) => ({ ...cur, [g]: e instanceof ApiError && e.status === 404 ? null : 'error' })))
+      .catch((error) => setGenreInfo((cur) => ({ ...cur, [g]: error instanceof ApiError && error.status === 404 ? null : 'error' })))
   }
   return { openGenre, info: openGenre ? genreInfo[openGenre] : undefined, toggleGenre }
 }

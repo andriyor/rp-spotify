@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError } from '../../shared/api/client'
+import { api, ApiError, type Body } from '../../shared/api/client'
 import type { GameState } from './model'
 
 const ID_KEY = 'playerId'
 const NAME_KEY = 'playerName'
 const POLL_MS = 1000
 
-export type Act = (path: string, body?: object) => Promise<boolean>
+export type Act = (path: string, body?: Body) => Promise<boolean>
 
 // Shared game state polled from the server, plus this device's player identity and actions.
 export function useGame() {
@@ -38,8 +38,8 @@ export function useGame() {
       const state = await api<GameState>(`/api/state?player_id=${encodeURIComponent(playerId ?? '')}`)
       setGame({ state, receivedAt: performance.now() })
       const me = state.players.find((p) => p.you)
-      if (me) localStorage.setItem(NAME_KEY, me.name)
-      else if (playerId) forget()
+      if (me) {localStorage.setItem(NAME_KEY, me.name)}
+      else if (playerId) {void forget()}
     } catch {
       // keep the last state; the next poll retries
     }
@@ -57,7 +57,7 @@ export function useGame() {
   // Tick the clock between polls so the countdown moves smoothly.
   const playing = game?.state.phase === 'playing'
   useEffect(() => {
-    if (!playing) return
+    if (!playing) {return}
     const id = setInterval(() => setNow(performance.now()), 200)
     return () => clearInterval(id)
   }, [playing])
@@ -68,13 +68,13 @@ export function useGame() {
     try {
       await api(path, { player_id: playerId, ...body })
       return true
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) forget()
-      else setError((e as Error).message)
+    } catch (error_) {
+      if (error_ instanceof ApiError && error_.status === 401) {void forget()}
+      else {setError((error_ as Error).message)}
       return false
     } finally {
       setBusy(false)
-      refresh()
+      void refresh()
     }
   }
 
@@ -85,8 +85,8 @@ export function useGame() {
       localStorage.setItem(ID_KEY, player_id)
       localStorage.setItem(NAME_KEY, name.trim())
       setPlayerId(player_id)
-    } catch (err) {
-      setError((err as Error).message)
+    } catch (error_) {
+      setError((error_ as Error).message)
     }
   }
 

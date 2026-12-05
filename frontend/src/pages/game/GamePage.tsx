@@ -10,13 +10,13 @@ export function GamePage() {
   const { playerId, state: s, elapsed, error, busy, act, join, savedName } = useGame()
 
   if (!s)
-    return (
+    {return (
       <main className="grid min-h-dvh place-items-center text-zinc-400" aria-busy="true">
         Loading…
       </main>
-    )
+    )}
 
-  if (!playerId) return <JoinScreen savedName={savedName} error={error} onJoin={join} />
+  if (!playerId) {return <JoinScreen savedName={savedName} error={error} onJoin={join} />}
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ArtistInfo } from '../../entities/artist/model'
 import type { LyricsData, NowPlayingState } from '../../entities/song/model'
-import { api, ApiError } from '../../shared/api/client'
+import { api, ApiError, type Body } from '../../shared/api/client'
 import { SourceLink } from '../../shared/ui/SourceLink'
 import { YouTubeVideo } from '../../shared/ui/YouTubeVideo'
 import { ErrorBox } from '../../shared/ui/ui'
@@ -35,9 +35,9 @@ export function NowPlayingPage() {
       setReceivedAt(performance.now())
       setLoggedOut(false)
       setError('')
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 503) setLoggedOut(true)
-      else setError((e as Error).message)
+    } catch (error_) {
+      if (error_ instanceof ApiError && error_.status === 503) {setLoggedOut(true)}
+      else {setError((error_ as Error).message)}
     }
   }, [])
 
@@ -60,17 +60,17 @@ export function NowPlayingPage() {
   const playing = shown?.is_playing ?? false
   const remainingMs = track && shown ? track.duration_ms - shown.progress_ms : null
   useEffect(() => {
-    if (!playing || remainingMs === null) return
+    if (!playing || remainingMs === null) {return}
     const id = setTimeout(refresh, Math.max(0, remainingMs) + SONG_END_GRACE_MS)
     return () => clearTimeout(id)
   }, [playing, remainingMs, receivedAt, refresh])
 
   useEffect(() => {
-    if (!trackId) return
+    if (!trackId) {return}
     let cancelled = false
     api<LyricsData>(`/api/lyrics?track_id=${trackId}`)
       .then((data) => !cancelled && setLyrics({ trackId, data, error: '' }))
-      .catch((e: Error) => !cancelled && setLyrics({ trackId, data: null, error: e.message }))
+      .catch((error_: Error) => !cancelled && setLyrics({ trackId, data: null, error: error_.message }))
     return () => {
       cancelled = true
     }
@@ -80,7 +80,7 @@ export function NowPlayingPage() {
   const artist = track?.artists[0] ?? null
   const [artistInfo, setArtistInfo] = useState<ArtistInfo | null>(null)
   useEffect(() => {
-    if (!artist) return
+    if (!artist) {return}
     let cancelled = false
     let retry: ReturnType<typeof setTimeout>
     const load = (triesLeft: number) =>
@@ -102,14 +102,14 @@ export function NowPlayingPage() {
   // Genius sometimes dates a later single; the album playing then is the earliest release we know of.
   const released = genius && (!track?.year || genius.year < track.year) ? genius : null
 
-  async function act(path: string, body: object = {}): Promise<boolean> {
+  async function act(path: string, body: Body = {}): Promise<boolean> {
     setBusy(true)
     try {
       await api(path, body)
       await refresh()
       return true
-    } catch (e) {
-      setError((e as Error).message)
+    } catch (error_) {
+      setError((error_ as Error).message)
       return false
     } finally {
       setBusy(false)
