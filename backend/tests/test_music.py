@@ -136,7 +136,7 @@ def test_now_playing_track():
     item = {"id": "x" * 22, "name": "T", "artists": [{"name": "A"}, {"name": "B"}], "album": {"name": "Al", "images": [{"url": "img"}], "release_date": "2001-04-23"}, "duration_ms": 9000}
     np = SpotifyMusic(PlaybackSp({"is_playing": True, "progress_ms": 1234, "device": {"id": "pi", "name": "Pi"}, "item": item})).now_playing()
     assert np["track"]["year"] == "2001"
-    assert np["track"]["artists"] == ["A", "B"] and np["progress_ms"] == 1234 and np["device"] == {"id": "pi", "name": "Pi"}
+    assert np["track"]["artists"] == ["A", "B"] and np["progress_ms"] == 1234 and np["device"] == {"id": "pi", "name": "Pi", "type": ""}
 
 
 def test_now_playing_podcast_or_nothing_has_no_track():

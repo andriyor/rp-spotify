@@ -1,7 +1,40 @@
+import {
+  Car,
+  Cast,
+  Check,
+  ChevronDown,
+  Gamepad2,
+  Laptop,
+  type LucideIcon,
+  RefreshCw,
+  Smartphone,
+  Speaker,
+  Tablet,
+  Tv,
+} from "lucide-react";
 import { useState } from "react";
 import { api } from "../../shared/api/client";
 import { Button } from "../../shared/ui/ui";
 import type { CurrentDevice, Device } from "./model";
+
+// Spotify's device types; anything else (a speaker, an AVR, a librespot box) shows as a speaker.
+const DEVICE_ICONS = {
+  computer: Laptop,
+  smartphone: Smartphone,
+  tablet: Tablet,
+  tv: Tv,
+  stb: Tv,
+  castvideo: Cast,
+  castaudio: Cast,
+  automobile: Car,
+  gameconsole: Gamepad2,
+} satisfies Record<string, LucideIcon>;
+
+function DeviceIcon({ type, className }: { type?: string; className: string }) {
+  const key = (type ?? "").toLowerCase();
+  const Icon = key in DEVICE_ICONS ? DEVICE_ICONS[key as keyof typeof DEVICE_ICONS] : Speaker;
+  return <Icon className={className} />;
+}
 
 export function DevicePicker({
   current,
@@ -13,67 +46,94 @@ export function DevicePicker({
   onSelect: (deviceId: string) => Promise<boolean>;
 }) {
   const [devices, setDevices] = useState<Array<Device> | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const open = devices !== null;
 
   async function load() {
     setError("");
+    setLoading(true);
     try {
       setDevices((await api<{ devices: Array<Device> }>("/api/devices")).devices);
     } catch (error_) {
       setError((error_ as Error).message);
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm text-zinc-400">Speaker</h3>
-          <p className="speaker truncate font-semibold">
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        disabled={loading}
+        onClick={() => (open ? setDevices(null) : void load())}
+        className="flex items-center gap-3 rounded-2xl p-1 text-left transition hover:bg-white/5"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
+          <DeviceIcon type={current?.type} className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs text-zinc-400">{current ? "Playing on" : "Speaker"}</span>
+          <span className="speaker block truncate font-semibold">
             {current?.name ?? "The active Spotify device"}
-          </p>
-        </div>
-        {devices === null && (
-          <Button variant="ghost" className="shrink-0 py-2 text-sm" onClick={load}>
-            Change
-          </Button>
-        )}
-      </div>
-      {devices !== null && (
-        <div className="devices flex flex-col gap-2">
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/5 px-3 py-1.5 text-sm font-semibold text-zinc-200 ring-1 ring-white/10">
+          {loading ? <RefreshCw className="size-4 animate-spin" /> : "Change"}
+          {!loading && <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} />}
+        </span>
+      </button>
+
+      {open && (
+        <div className="devices flex flex-col gap-1 rounded-2xl bg-black/20 p-1.5 ring-1 ring-white/5">
           {devices.length === 0 && (
-            <p className="text-sm text-zinc-500">
+            <p className="p-2 text-sm text-zinc-500">
               No devices found. Open Spotify on the device you want, then refresh.
             </p>
           )}
-          {devices.map((d) => (
-            <Button
-              key={d.id}
-              variant="ghost"
-              className="flex flex-col items-start gap-0.5 text-left"
-              disabled={busy || d.is_restricted || d.id === current?.id}
-              onClick={async () => {
-                if (await onSelect(d.id)) {
-                  setDevices(null);
-                }
-              }}
-            >
-              <span className="w-full truncate">{d.name}</span>
-              <small className="text-xs font-normal text-zinc-400">
-                {d.type}
-                {d.is_restricted && " · can’t be controlled"}
-                {d.id === current?.id && " · current"}
-              </small>
-            </Button>
-          ))}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="ghost" className="py-2 text-sm" onClick={load}>
-              Refresh
-            </Button>
-            <Button variant="ghost" className="py-2 text-sm" onClick={() => setDevices(null)}>
-              Cancel
-            </Button>
-          </div>
+          {devices.map((d) => {
+            const isCurrent = d.id === current?.id;
+            return (
+              <button
+                type="button"
+                key={d.id}
+                disabled={busy || d.is_restricted || isCurrent}
+                onClick={async () => {
+                  if (await onSelect(d.id)) {
+                    setDevices(null);
+                  }
+                }}
+                className={`flex items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:cursor-default ${isCurrent ? "bg-emerald-400/10" : ""} ${d.is_restricted ? "opacity-40" : ""}`}
+              >
+                <DeviceIcon
+                  type={d.type}
+                  className={`size-5 shrink-0 ${isCurrent ? "text-emerald-300" : "text-zinc-400"}`}
+                />
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate font-medium ${isCurrent ? "text-emerald-200" : ""}`}
+                  >
+                    {d.name}
+                  </span>
+                  <span className="block text-xs text-zinc-500">
+                    {d.is_restricted ? "Can’t be controlled" : isCurrent ? "Playing here" : d.type}
+                  </span>
+                </span>
+                {isCurrent && <Check className="size-4 shrink-0 text-emerald-300" />}
+              </button>
+            );
+          })}
+          <Button
+            variant="ghost"
+            className="mt-1 flex items-center justify-center gap-2 py-2 text-sm"
+            disabled={loading}
+            onClick={load}
+          >
+            <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
         </div>
       )}
       {error && (

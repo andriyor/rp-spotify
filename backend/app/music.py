@@ -210,7 +210,7 @@ class SpotifyMusic:
         result = {
             "is_playing": bool(p.get("is_playing")),
             "progress_ms": p.get("progress_ms") or 0,
-            "device": {"id": device["id"], "name": device["name"]} if device.get("id") else None,
+            "device": {"id": device["id"], "name": device["name"], "type": device.get("type", "")} if device.get("id") else None,
             "track": item
             and {
                 "id": item["id"],
