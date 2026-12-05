@@ -7,7 +7,7 @@ import { Button, ErrorBox } from "../../shared/ui/ui";
 type Collection = { uri: string; name: string; image: string | null; by: string | null };
 // albums is null for a login from before saved albums were asked for.
 type LibraryData = { playlists: Array<Collection>; albums: Array<Collection> | null };
-// image: the song's album cover in a playlist; null in an album, where every row would show the same one.
+// image: the song's album cover in a playlist; null in an album, whose own cover is shown instead.
 type LibraryTrack = {
   uri: string;
   name: string;
@@ -126,8 +126,12 @@ function Tracks({
                 onClick={() => void play(t.uri)}
                 className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:opacity-50"
               >
-                {t.image ? (
-                  <img src={t.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+                {(t.image ?? collection.image) ? (
+                  <img
+                    src={t.image ?? collection.image ?? undefined}
+                    alt=""
+                    className="size-10 shrink-0 rounded-lg object-cover"
+                  />
                 ) : (
                   <span className="w-6 shrink-0 text-right text-xs text-zinc-500 tabular-nums">
                     {i + 1}
