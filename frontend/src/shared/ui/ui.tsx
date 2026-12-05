@@ -1,5 +1,11 @@
-import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
+import {
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useState,
+} from "react";
 
 type Variant = "primary" | "buzz" | "ghost" | "good" | "bad";
 
@@ -130,32 +136,79 @@ export function IconTile({ tone = "emerald", children }: { tone?: Tone; children
   );
 }
 
-// The top of an info card: what it's about (a small label with an icon) and its name.
-export function InfoHeading({
+const TONE_STRIPE = { emerald: "border-emerald-400/60", fuchsia: "border-fuchsia-400/60" };
+
+// An info card that folds to one row, styled like the speaker row: icon, label, name and a one-line summary.
+// Whether it's open is remembered in this browser, so someone who likes the details keeps them open song to song.
+export function FoldCard({
+  id,
   icon: Icon,
   label,
   title,
-  subtitle,
+  summary,
   tone,
+  children,
 }: {
+  id: string;
   icon: LucideIcon;
   label: string;
   title: string;
-  subtitle?: string;
+  summary?: string;
   tone: Tone;
+  children: ReactNode;
 }) {
+  const key = `fold:${id}`;
+  const [open, setOpen] = useState(() => localStorage.getItem(key) === "open");
   return (
-    <div className="flex items-center gap-3">
-      <IconTile tone={tone}>
-        <Icon className="size-5" />
-      </IconTile>
-      <div className="min-w-0">
-        <p className={`text-[11px] font-semibold tracking-wider uppercase ${TONES[tone].label}`}>
-          {label}
-        </p>
-        <h2 className="truncate text-base font-semibold text-zinc-100">{title}</h2>
-        {subtitle && <p className="text-zinc-400">{subtitle}</p>}
-      </div>
+    <details
+      open={open}
+      onToggle={(e) => {
+        const now = e.currentTarget.open;
+        setOpen(now);
+        localStorage.setItem(key, now ? "open" : "closed");
+      }}
+      className={`group rounded-2xl border-l-2 bg-white/5 text-sm ring-1 ring-white/10 ${TONE_STRIPE[tone]}`}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-3 transition hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+        <IconTile tone={tone}>
+          <Icon className="size-5" />
+        </IconTile>
+        <span className="min-w-0 flex-1">
+          <span
+            className={`block text-[11px] font-semibold tracking-wider uppercase ${TONES[tone].label}`}
+          >
+            {label}
+          </span>
+          <span className="block truncate text-base font-semibold text-zinc-100">{title}</span>
+          {summary && <span className="block truncate text-zinc-400">{summary}</span>}
+        </span>
+        <ChevronDown className="size-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-col gap-3 px-4 pb-4">{children}</div>
+    </details>
+  );
+}
+
+// Long text (a bio, a song's story) capped at a few lines until asked for in full.
+export function LongText({ text }: { text: string }) {
+  const [full, setFull] = useState(false);
+  const long = text.length > 400;
+  return (
+    <div>
+      <p
+        className={`leading-relaxed whitespace-pre-line text-zinc-400 ${long && !full ? "line-clamp-5" : ""}`}
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          onClick={() => setFull(!full)}
+          className="mt-1 text-sm font-semibold text-zinc-300 hover:text-white"
+        >
+          {full ? "Show less" : "Show more"}
+        </button>
+      )}
     </div>
   );
 }

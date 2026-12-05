@@ -1,7 +1,7 @@
 import { Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { LyricsData } from "../../entities/song/model";
-import { InfoHeading } from "../../shared/ui/ui";
+import { FoldCard, LongText } from "../../shared/ui/ui";
 
 const SHOWN_RELATED = 3;
 
@@ -51,58 +51,47 @@ function Rows({ rows }: { rows: Array<Row> }) {
   );
 }
 
-// Always shown; the rest of the credits (players, engineers) fold away so a big studio song doesn't fill the page.
-const MAIN_CREDITS = ["Written by", "Produced by"];
-
 const credit = (c: LyricsData["credits"][number]) => ({
   label: c.label,
   value: <>{c.names.join(", ")}</>,
 });
 
-// Credits, samples and covers, and the Genius description: what's behind the song.
+// "Sam Hardaker, Sia +2"
+function names(list: Array<string>, shown = 2): string {
+  return list.length > shown
+    ? `${list.slice(0, shown).join(", ")} +${list.length - shown}`
+    : list.join(", ");
+}
+
+// Credits, samples and covers, and the Genius description: what's behind the song. Folded to who wrote it and
+// when it first came out.
 export function SongInfo({ data }: { data: LyricsData }) {
+  const writers = data.credits.find((c) => c.label === "Written by")?.names ?? [];
   const rows = [
-    ...data.credits.filter((c) => MAIN_CREDITS.includes(c.label)).map(credit),
+    ...data.credits.map(credit),
     ...data.relations.map((r) => ({ label: r.type, value: <Related songs={r.songs} /> })),
   ];
-  const more = data.credits.filter((c) => !MAIN_CREDITS.includes(c.label)).map(credit);
-  if (rows.length === 0 && more.length === 0 && !data.description && !data.released?.date) {
+  if (rows.length === 0 && !data.description && !data.released?.date) {
     return null;
   }
+  const summary = [
+    writers.length > 0 && names(writers),
+    data.released?.date && `first released ${data.released.year}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <section
-      aria-label="About the song"
-      className="flex flex-col gap-3 rounded-2xl border-l-2 border-emerald-400/60 bg-white/5 p-4 text-sm ring-1 ring-white/10"
+    <FoldCard
+      id="song"
+      icon={Music}
+      label="Song"
+      title="Credits and story"
+      summary={summary || undefined}
+      tone="emerald"
     >
-      {/* The player above already names the song; the heading says what the card is and when it first came out. */}
-      <InfoHeading
-        icon={Music}
-        label="Song"
-        title="Credits and story"
-        subtitle={data.released?.date ? `First released ${data.released.date}` : undefined}
-        tone="emerald"
-      />
+      {data.released?.date && <p className="text-zinc-400">First released {data.released.date}</p>}
       {rows.length > 0 && <Rows rows={rows} />}
-      {more.length > 0 && (
-        <details>
-          <summary className="cursor-pointer font-semibold text-zinc-300">
-            All credits ({more.length} more)
-          </summary>
-          <div className="mt-2">
-            <Rows rows={more} />
-          </div>
-        </details>
-      )}
-      {data.description && (
-        <details>
-          <summary className="cursor-pointer font-semibold text-zinc-300">
-            The story behind it
-          </summary>
-          <p className="mt-2 leading-relaxed whitespace-pre-line text-zinc-400">
-            {data.description}
-          </p>
-        </details>
-      )}
-    </section>
+      {data.description && <LongText text={data.description} />}
+    </FoldCard>
   );
 }

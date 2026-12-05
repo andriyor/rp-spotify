@@ -1,7 +1,7 @@
 import { MicVocal, Users } from "lucide-react";
 import type { ArtistInfo } from "../../entities/artist/model";
 import { SourceLink } from "../../shared/ui/SourceLink";
-import { InfoHeading } from "../../shared/ui/ui";
+import { FoldCard, LongText } from "../../shared/ui/ui";
 
 const year = (date: string | null | undefined) => date?.slice(0, 4) ?? null;
 
@@ -40,17 +40,14 @@ export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
     return null;
   }
   return (
-    <section
-      aria-label={`About ${a.name}`}
-      className="flex flex-col gap-3 rounded-2xl border-l-2 border-fuchsia-400/60 bg-white/5 p-4 text-sm ring-1 ring-white/10"
+    <FoldCard
+      id="artist"
+      icon={kind(a.type).icon}
+      label={kind(a.type).label}
+      title={a.name}
+      summary={facts.join(" · ") || undefined}
+      tone="fuchsia"
     >
-      <InfoHeading
-        icon={kind(a.type).icon}
-        label={kind(a.type).label}
-        title={a.name}
-        subtitle={facts.join(" · ") || undefined}
-        tone="fuchsia"
-      />
       {(current.length > 0 || past.length > 0) && (
         <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5">
           {current.length > 0 && (
@@ -67,18 +64,13 @@ export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
           )}
         </dl>
       )}
-      {a.bio && (
-        <details>
-          <summary className="cursor-pointer font-semibold text-zinc-300">Bio</summary>
-          <p className="mt-2 leading-relaxed whitespace-pre-line text-zinc-400">{a.bio}</p>
-        </details>
-      )}
+      {a.bio && <LongText text={a.bio} />}
       {(a.genius_artist_url || a.musicbrainz_url) && (
         <div className="flex flex-wrap gap-4">
           {a.genius_artist_url && <SourceLink href={a.genius_artist_url} source="genius" />}
           {a.musicbrainz_url && <SourceLink href={a.musicbrainz_url} source="musicbrainz" />}
         </div>
       )}
-    </section>
+    </FoldCard>
   );
 }
