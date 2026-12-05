@@ -20,20 +20,14 @@ export function AccountBar({ host }: { host: Me }) {
         <img
           src={host.image}
           alt=""
-          title={`Logged in with Spotify as ${host.name}`}
+          title={host.name}
           className="size-8 shrink-0 rounded-full object-cover"
         />
       ) : (
         <Avatar name={host.name} />
       )}
       {/* On a phone only the picture shows; the name stays for screen readers. */}
-      <div className="sr-only min-w-0 leading-tight sm:not-sr-only">
-        <p className="max-w-40 truncate text-sm font-semibold">{host.name}</p>
-        <p className="flex items-center gap-1 text-[11px] text-emerald-300">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
-          Logged in with Spotify
-        </p>
-      </div>
+      <p className="sr-only max-w-40 truncate text-sm font-semibold sm:not-sr-only">{host.name}</p>
       <button
         type="button"
         title="Log out"
