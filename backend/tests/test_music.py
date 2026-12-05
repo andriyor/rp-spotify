@@ -170,3 +170,21 @@ def test_now_playing_is_shared_for_two_seconds_and_refreshed_after_a_control():
     m.seek(1000)  # the page refreshes right after a control and must see the new state
     m.now_playing()
     assert sp.calls == 3
+
+
+class ResumeSp(PlaybackSp):
+    def start_playback(self, **kwargs):
+        self.started = kwargs
+
+
+def test_long_pause_keeps_the_last_song_and_play_resumes_it():
+    item = {"id": "t" * 22, "name": "T", "artists": [{"name": "A"}], "album": {"name": "Al", "images": []}, "duration_ms": 9000}
+    sp = ResumeSp({"is_playing": True, "progress_ms": 4000, "device": {"id": "pi", "name": "Pi"}, "item": item, "context": {"uri": "spotify:album:al"}})
+    m = SpotifyMusic(sp)
+    m.now_playing()
+    sp.playback = None  # Spotify dropped the paused session
+    m._changed()
+    np = m.now_playing()
+    assert np["track"]["name"] == "T" and np["is_playing"] is False and np["progress_ms"] == 4000
+    m.play_pause()
+    assert sp.started == {"device_id": "pi", "position_ms": 4000, "context_uri": "spotify:album:al", "offset": {"uri": "spotify:track:" + "t" * 22}}

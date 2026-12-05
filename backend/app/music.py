@@ -37,6 +37,9 @@ class SpotifyMusic:
         self.tracks: list[dict] | None = None  # None: playlist not readable, Spotify shuffles instead
         self.queue: list[dict] = []
         self.last_uri: str | None = None
+        # The last song Spotify reported, and the album or playlist it played from.
+        # shortcut: memory only, so a restart during a long pause shows nothing; save it in Store if that bites.
+        self.last_played: dict | None = None
 
     def _call(self, fn, *args, **kwargs):
         try:
@@ -163,7 +166,7 @@ class SpotifyMusic:
         p = self._call(self.sp.current_playback) or {}
         item = p.get("item") if p.get("currently_playing_type", "track") == "track" else None
         device = p.get("device") or {}
-        return {
+        result = {
             "is_playing": bool(p.get("is_playing")),
             "progress_ms": p.get("progress_ms") or 0,
             "device": {"id": device["id"], "name": device["name"]} if device.get("id") else None,
@@ -179,6 +182,12 @@ class SpotifyMusic:
                 "duration_ms": item["duration_ms"],
             },
         }
+        if result["track"]:
+            self.last_played = {"result": result, "context": (p.get("context") or {}).get("uri")}
+        elif not result["device"] and self.last_played:
+            # Paused for long, Spotify drops the session and reports nothing: keep showing the song, paused.
+            return {**self.last_played["result"], "is_playing": False}
+        return result
 
     def track(self, track_id: str) -> dict:
         t = self._call(self.sp.track, track_id)
@@ -190,11 +199,27 @@ class SpotifyMusic:
         }
 
     def play_pause(self):
-        if (self._call(self.sp.current_playback) or {}).get("is_playing"):
+        cur = self._call(self.sp.current_playback)
+        if (cur or {}).get("is_playing"):
             self._call(self.sp.pause_playback)
+        elif not cur and self.last_played:
+            self._resume_last()
         else:
             self._call(self.sp.start_playback)
         self._changed()
+
+    def _resume_last(self):
+        """No session left (a long pause): start the last song again where it stopped, on its speaker."""
+        r, context = self.last_played["result"], self.last_played["context"]
+        uri = f"spotify:track:{r['track']['id']}"
+        # Within its album or playlist, the next song follows as before; other contexts can't start at a track.
+        where = (
+            {"context_uri": context, "offset": {"uri": uri}}
+            if context and context.split(":")[1] in ("album", "playlist")
+            else {"uris": [uri]}
+        )
+        device_id = (r["device"] or {}).get("id")
+        self._call(self.sp.start_playback, device_id=device_id, position_ms=r["progress_ms"], **where)
 
     def skip(self, forward: bool):
         self._call(self.sp.next_track if forward else self.sp.previous_track)
