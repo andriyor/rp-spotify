@@ -6,6 +6,7 @@ import {
   type Ref,
   useState,
 } from "react";
+import { useStoredState } from "../lib/useStoredState";
 
 type Variant = "primary" | "buzz" | "ghost" | "good" | "bad";
 
@@ -157,16 +158,11 @@ export function FoldCard({
   tone: Tone;
   children: ReactNode;
 }) {
-  const key = `fold:${id}`;
-  const [open, setOpen] = useState(() => localStorage.getItem(key) === "open");
+  const [open, setOpen] = useStoredState(`fold:${id}`, false);
   return (
     <details
       open={open}
-      onToggle={(e) => {
-        const now = e.currentTarget.open;
-        setOpen(now);
-        localStorage.setItem(key, now ? "open" : "closed");
-      }}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
       className={`group rounded-2xl border-l-2 bg-white/5 text-sm ring-1 ring-white/10 ${TONE_STRIPE[tone]}`}
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-3 transition hover:bg-white/5 [&::-webkit-details-marker]:hidden">

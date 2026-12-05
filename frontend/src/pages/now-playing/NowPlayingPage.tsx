@@ -11,6 +11,7 @@ import type { ArtistInfo } from "../../entities/artist/model";
 import { useArtist } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
 import { useLyrics, useNowPlaying, usePlayerControl } from "../../entities/song/queries";
+import { useStoredState } from "../../shared/lib/useStoredState";
 import { SourceLink } from "../../shared/ui/SourceLink";
 import { YouTubeVideo } from "../../shared/ui/YouTubeVideo";
 import { ErrorBox } from "../../shared/ui/ui";
@@ -134,23 +135,6 @@ export function NowPlayingPage() {
 
 const OFFSET_STEP_MS = 500;
 
-// LRCLIB lyrics sometimes run early or late; a per-song shift, kept in this browser.
-function useLyricsOffset(trackId: string) {
-  const key = `lyrics-offset:${trackId}`;
-  const [offset, setOffset] = useState(() => Number(localStorage.getItem(key)) || 0);
-  const change = (ms: number) => {
-    setOffset(ms);
-    if (ms) {
-      localStorage.setItem(key, String(ms));
-    } else {
-      localStorage.removeItem(key);
-    }
-  };
-  return [offset, change] as const;
-}
-
-const BY_WORD_KEY = "lyrics-by-word";
-
 // The pill both lyrics controls sit in, styled like the page tabs.
 const PILL = "flex items-center rounded-full bg-white/5 p-1 ring-1 ring-white/10";
 const SEGMENT =
@@ -236,14 +220,11 @@ function SongLyrics({
   onSeek: (ms: number) => void;
 }) {
   const video = data.youtube_id;
-  // Positive: lyrics show ahead of the song; a tapped line seeks back by the same amount.
-  const [offset, setOffset] = useLyricsOffset(trackId);
+  // LRCLIB lyrics sometimes run early or late: a per-song shift. Positive shows the lyrics ahead of the song, and a
+  // tapped line seeks back by the same amount.
+  const [offset, setOffset] = useStoredState(`lyrics-offset:${trackId}`, 0);
   const hasWords = data.lines.some((line) => line.words?.length);
-  const [byWord, setByWord] = useState(() => localStorage.getItem(BY_WORD_KEY) !== "off");
-  const changeByWord = (on: boolean) => {
-    setByWord(on);
-    localStorage.setItem(BY_WORD_KEY, on ? "on" : "off");
-  };
+  const [byWord, setByWord] = useStoredState("lyrics-by-word", true);
   return (
     <>
       {/* About the song and its artist, apart from the lyrics; side by side from tablet width. */}
@@ -259,7 +240,7 @@ function SongLyrics({
         controls={
           data.synced && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              {hasWords && <HighlightToggle byWord={byWord} onChange={changeByWord} />}
+              {hasWords && <HighlightToggle byWord={byWord} onChange={setByWord} />}
               <OffsetControl offset={offset} onChange={setOffset} />
             </div>
           )
