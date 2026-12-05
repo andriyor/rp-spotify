@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ME_KEY, roomHref, useMe } from "../../entities/host/queries";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
 import { api } from "../../shared/api/client";
+import { GITHUB_PATH } from "../../shared/ui/brandIcons";
 import { Button, Card, ErrorBox, HeroIcon, Title } from "../../shared/ui/ui";
 
 const LISTEN_FEATURES = [
@@ -151,6 +152,31 @@ export function HomePage() {
           </p>
         </div>
       )}
+
+      <footer className="flex flex-col items-center gap-1 pt-4 text-center text-xs text-zinc-500">
+        <a
+          href="https://github.com/andriyor/spotify-guess"
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-current">
+            <path d={GITHUB_PATH} />
+          </svg>
+          andriyor/spotify-guess on GitHub
+        </a>
+        <p>
+          Found a bug or have an idea?{" "}
+          <a
+            href="https://github.com/andriyor/spotify-guess/issues/new"
+            target="_blank"
+            rel="noreferrer"
+            className="text-zinc-300 underline underline-offset-2 hover:text-white"
+          >
+            Open an issue
+          </a>
+        </p>
+      </footer>
     </main>
   );
 }
