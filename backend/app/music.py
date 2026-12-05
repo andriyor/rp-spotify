@@ -31,12 +31,14 @@ def pick_original(playing: dict, found: list[dict]) -> dict | None:
     Prefers albums and singles over compilations, then the earliest release date.
     """
     title, artist = normalize(clean_title(playing["name"])), playing["artists"][0]["name"].lower()
+    # An "Extended Mix" playing matches other copies of that mix, but not an edit or a remix.
+    version = lambda t: {w.lower() for w in OTHER_RECORDING.findall(t["name"])}  # noqa: E731
 
     def same_song(t: dict) -> bool:
         return (
             normalize(clean_title(t["name"])) == title
             and t["artists"][0]["name"].lower() == artist
-            and not OTHER_RECORDING.search(t["name"])
+            and version(t) <= version(playing)
             and not re.search(r"\blive\b", t["album"]["name"], re.I)
             and abs(t["duration_ms"] - playing["duration_ms"]) <= SAME_LENGTH_MS
         )

@@ -247,3 +247,19 @@ def test_original_is_looked_up_once():
     m.original("x" * 22)
     assert sp.searches == 1
 
+
+def test_original_of_a_mix_is_the_first_release_of_that_mix():
+    from app.music import pick_original
+
+    def z7(name, album, date, ms, album_type="album"):
+        return hit(name, album, date, album_type, ms=ms, artist="Zero 7")
+
+    playing = z7("Destiny - Extended Mix", "Simple Things", "2004-12-21", 337800)
+    found = [
+        z7("Destiny - Live for iTunes", "Destiny live", "2001", 224346, "single"),
+        z7("Destiny - Edit", "Destiny edit", "2001-07-30", 228933, "single"),
+        z7("Destiny - Extended Mix", "Destiny", "2001-07-30", 337800, "single"),
+        z7("Destiny - Photek Remix", "Simple Things (Remixes)", "2003-01-23", 432251),
+        playing,
+    ]
+    assert pick_original(playing, found)["album"] == "Destiny"
