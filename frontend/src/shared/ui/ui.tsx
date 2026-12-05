@@ -36,7 +36,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-3xl bg-zinc-900/80 shadow-xl shadow-black/30 ring-1 ring-white/10 ${pad ? "p-5" : ""} ${className}`}
+      className={`rounded-3xl bg-zinc-900/80 shadow-xl shadow-black/30 ring-1 ring-white/10 ${pad ? "p-4 sm:p-5" : ""} ${className}`}
     >
       {children}
     </section>
@@ -93,7 +93,7 @@ export function Title({
 }) {
   return (
     <h1
-      className={`bg-linear-to-r from-fuchsia-400 via-pink-300 to-orange-300 bg-clip-text font-black tracking-tight text-transparent ${small ? "text-2xl" : "text-4xl"}`}
+      className={`bg-linear-to-r from-fuchsia-400 via-pink-300 to-orange-300 bg-clip-text font-black tracking-tight text-transparent ${small ? "text-xl whitespace-nowrap sm:text-2xl" : "text-4xl"}`}
     >
       {children}
     </h1>

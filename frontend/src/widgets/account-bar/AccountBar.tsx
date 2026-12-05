@@ -17,11 +17,17 @@ export function AccountBar({ host }: { host: Me }) {
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-full bg-white/5 p-1 ring-1 ring-white/10">
       {host.image ? (
-        <img src={host.image} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+        <img
+          src={host.image}
+          alt=""
+          title={`Logged in with Spotify as ${host.name}`}
+          className="size-8 shrink-0 rounded-full object-cover"
+        />
       ) : (
         <Avatar name={host.name} />
       )}
-      <div className="min-w-0 leading-tight">
+      {/* On a phone only the picture shows; the name stays for screen readers. */}
+      <div className="sr-only min-w-0 leading-tight sm:not-sr-only">
         <p className="max-w-40 truncate text-sm font-semibold">{host.name}</p>
         <p className="flex items-center gap-1 text-[11px] text-emerald-300">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
