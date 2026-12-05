@@ -19,7 +19,12 @@ export type NowPlayingState =
       track: NowPlayingTrack | null;
     };
 
-export type LyricLine = { t_ms: number | null; text: string };
+// words: each word's start time, when LRCLIB has the song word by word.
+export type LyricLine = {
+  t_ms: number | null;
+  text: string;
+  words?: Array<{ t_ms: number; text: string }>;
+};
 export type Annotation = {
   id: number;
   start: number;

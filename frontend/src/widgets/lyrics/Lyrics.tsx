@@ -118,7 +118,18 @@ export function Lyrics({
                   : current >= 0 && i < current
                     ? "text-zinc-500"
                     : "text-zinc-300";
-              const text = line.text || "♪";
+              // The line being sung lights up word by word when LRCLIB has word times.
+              const text =
+                i === current && line.words?.length
+                  ? line.words.map((w, j) => (
+                      <span
+                        key={j}
+                        className={`transition-colors duration-150 ${w.t_ms <= positionMs ? "text-white" : "text-zinc-500"}`}
+                      >
+                        {w.text}
+                      </span>
+                    ))
+                  : line.text || "♪";
               return (
                 <div key={i} ref={(el) => void (lineRefs.current[i] = el)}>
                   {notes || line.t_ms !== null ? (
