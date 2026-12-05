@@ -1,10 +1,47 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ME_KEY, roomHref, useMe } from "../../entities/host/queries";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
 import { api } from "../../shared/api/client";
 import { Button, Card, ErrorBox, Title } from "../../shared/ui/ui";
 
-// Hosts log in with Spotify and start a room; guests come in through the room link instead.
+const LISTEN_FEATURES = [
+  "Lyrics synced to the song, tap a line to jump there",
+  "What the lines mean, from Genius",
+  "Writers, producers, samples and covers",
+  "The artist: where from, members, bio and genres",
+  "The original release when a reissue or compilation plays",
+  "The music video, and links to every source",
+];
+
+function Section({
+  icon,
+  title,
+  text,
+  children,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="text-3xl">
+          {icon}
+        </span>
+        <div>
+          <h2 className="text-lg font-bold">{title}</h2>
+          <p className="text-sm text-zinc-400">{text}</p>
+        </div>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+// Hosts log in with Spotify to listen closely or start a game; guests come in through the room link instead.
 export function HomePage() {
   const queryClient = useQueryClient();
   const me = useMe();
@@ -31,64 +68,101 @@ export function HomePage() {
   const room = host?.room ?? null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-5 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-5 py-10">
       <div className="text-center">
         <div aria-hidden="true" className="mb-4 text-6xl">
           🎧
         </div>
-        <Title />
+        <Title>Listen closer, play together</Title>
         <p className="mt-2 text-zinc-400">
           {host
-            ? `Logged in as ${host.name}. Songs play on your Spotify.`
-            : "Guess the song before everyone else. Got a link from the host? Just open it."}
+            ? `Logged in as ${host.name}. Everything plays on your Spotify.`
+            : "A Spotify companion for hearing what a song is about, and a guessing game for friends."}
         </p>
       </div>
 
       {me.error && <ErrorBox message={me.error.message} />}
       {newRoom.error && <ErrorBox message={newRoom.error.message} />}
 
-      <Card className="flex flex-col gap-3">
-        {host ? (
-          <>
-            {room && (
-              <>
-                <a
-                  href={roomHref(room)}
-                  className="text-center font-semibold text-emerald-300 underline"
-                >
-                  Back to your room
-                </a>
-                <ShareRoom code={room} />
-              </>
-            )}
-            <Button
-              variant={room ? "ghost" : "primary"}
-              disabled={newRoom.isPending}
-              onClick={() =>
-                (!room || window.confirm("Start a new room? The old link and its scores end.")) &&
-                newRoom.mutate()
-              }
-            >
-              {room ? "New room" : "Create a room"}
-            </Button>
-            <Button variant="ghost" className="text-sm" onClick={() => logout.mutate()}>
-              Log out
-            </Button>
-          </>
-        ) : (
-          <>
-            <a
-              href="/api/login"
-              className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
-            >
-              Host: log in with Spotify
-            </a>
-            <p className="text-center text-xs text-zinc-500">
-              Only Spotify accounts added to this app can host. Players don’t need Spotify.
-            </p>
-          </>
+      <Section
+        icon="🎶"
+        title="Now playing"
+        text="Follow whatever your Spotify plays, with everything known about the song."
+      >
+        <ul className="flex flex-col gap-1 text-sm text-zinc-300">
+          {LISTEN_FEATURES.map((f) => (
+            <li key={f} className="flex gap-2">
+              <span aria-hidden="true" className="text-emerald-400">
+                ✓
+              </span>
+              {f}
+            </li>
+          ))}
+        </ul>
+        {host && (
+          <a
+            href="#now"
+            className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
+          >
+            Open Now playing
+          </a>
         )}
-      </Card>
+      </Section>
+
+      <Section
+        icon="🎮"
+        title="Guessing game"
+        text="Songs from a playlist play on your speaker; friends buzz in from their phones. Players don’t need Spotify, just the room link."
+      >
+        {host &&
+          (room ? (
+            <>
+              <a
+                href={roomHref(room)}
+                className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
+              >
+                Back to your room
+              </a>
+              <ShareRoom code={room} />
+              <Button
+                variant="ghost"
+                className="text-sm"
+                disabled={newRoom.isPending}
+                onClick={() =>
+                  window.confirm("Start a new room? The old link and its scores end.") &&
+                  newRoom.mutate()
+                }
+              >
+                New room
+              </Button>
+            </>
+          ) : (
+            <Button disabled={newRoom.isPending} onClick={() => newRoom.mutate()}>
+              Create a room
+            </Button>
+          ))}
+        {!host && (
+          <p className="text-sm text-zinc-500">Got a link from the host? Just open it to join.</p>
+        )}
+      </Section>
+
+      {host ? (
+        <Button variant="ghost" className="text-sm" onClick={() => logout.mutate()}>
+          Log out
+        </Button>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <a
+            href="/api/login"
+            className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
+          >
+            Log in with Spotify
+          </a>
+          <p className="text-center text-xs text-zinc-500">
+            For Now playing and hosting a game. Only Spotify accounts added to this app can log in.
+          </p>
+        </div>
+      )}
     </main>
   );
 }

@@ -74,12 +74,18 @@ export function Avatar({ name, size = "size-8" }: { name: string; size?: string 
   );
 }
 
-export function Title({ small = false }: { small?: boolean }) {
+export function Title({
+  small = false,
+  children = "Music guesser",
+}: {
+  small?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <h1
       className={`bg-linear-to-r from-fuchsia-400 via-pink-300 to-orange-300 bg-clip-text font-black tracking-tight text-transparent ${small ? "text-2xl" : "text-4xl"}`}
     >
-      Music guesser
+      {children}
     </h1>
   );
 }
