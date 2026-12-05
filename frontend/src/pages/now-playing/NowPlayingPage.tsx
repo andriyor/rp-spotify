@@ -1,3 +1,9 @@
+import {
+  ChevronLeft,
+  ChevronRight,
+  type LucideIcon,
+  Timer,
+} from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
 import { useArtist } from "../../entities/artist/queries";
@@ -112,6 +118,7 @@ export function NowPlayingPage() {
       {shown && track && lyrics.data && (
         <SongLyrics
           key={track.id}
+          trackId={track.id}
           data={{ ...lyrics.data, released }}
           artist={shownArtist}
           search={`${track.artists[0] ?? ""} ${track.name}`}
@@ -123,14 +130,71 @@ export function NowPlayingPage() {
   );
 }
 
+const OFFSET_STEP_MS = 500;
+
+// LRCLIB lyrics sometimes run early or late; a per-song shift, kept in this browser.
+function useLyricsOffset(trackId: string) {
+  const key = `lyrics-offset:${trackId}`;
+  const [offset, setOffset] = useState(() => Number(localStorage.getItem(key)) || 0);
+  const change = (ms: number) => {
+    setOffset(ms);
+    if (ms) {
+      localStorage.setItem(key, String(ms));
+    } else {
+      localStorage.removeItem(key);
+    }
+  };
+  return [offset, change] as const;
+}
+
+// The pill both lyrics controls sit in, styled like the page tabs.
+const PILL = "flex items-center rounded-full bg-white/5 p-1 ring-1 ring-white/10";
+const SEGMENT =
+  "flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold transition disabled:cursor-default";
+
+// ‹ and › move the lyrics earlier or later against the song (left is earlier, like a timeline); the middle shows
+// the shift and resets it.
+function OffsetControl({ offset, onChange }: { offset: number; onChange: (ms: number) => void }) {
+  const step = (sign: 1 | -1, Icon: LucideIcon, label: string) => (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={() => onChange(offset + sign * OFFSET_STEP_MS)}
+      className={`${SEGMENT} px-2 text-zinc-300 hover:bg-white/10 hover:text-white`}
+    >
+      <Icon className="size-4" />
+    </button>
+  );
+  const shift = `${Math.abs(offset / 1000)} s ${offset > 0 ? "early" : "late"}`;
+  return (
+    <div className={PILL} role="group" aria-label="Lyrics timing">
+      {step(1, ChevronLeft, "Show lyrics earlier")}
+      <button
+        type="button"
+        title={offset === 0 ? "Lyrics timing" : "Reset timing"}
+        disabled={offset === 0}
+        onClick={() => onChange(0)}
+        className={`${SEGMENT} min-w-28 justify-center tabular-nums ${offset === 0 ? "text-zinc-400" : "bg-white/15 text-white hover:bg-white/20"}`}
+      >
+        <Timer className="size-4" />
+        {offset === 0 ? "In sync" : shift}
+      </button>
+      {step(-1, ChevronRight, "Show lyrics later")}
+    </div>
+  );
+}
+
 // The lyrics card with the song's facts above the lines, and its video and sources below.
 function SongLyrics({
+  trackId,
   data,
   artist,
   search,
   positionMs,
   onSeek,
 }: {
+  trackId: string;
   data: LyricsData;
   artist: ArtistInfo | null;
   // What to look for on YouTube when Genius knows no playable video.
@@ -139,15 +203,22 @@ function SongLyrics({
   onSeek: (ms: number) => void;
 }) {
   const video = data.youtube_id;
+  // Positive: lyrics show ahead of the song; a tapped line seeks back by the same amount.
+  const [offset, setOffset] = useLyricsOffset(trackId);
   return (
     <Lyrics
       data={data}
-      positionMs={positionMs}
-      onSeek={onSeek}
+      positionMs={positionMs + offset}
+      onSeek={(ms) => onSeek(ms - offset)}
       before={
         <>
           <SongInfo data={data} />
           {artist && <ArtistCard artist={artist} />}
+          {data.synced && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <OffsetControl offset={offset} onChange={setOffset} />
+            </div>
+          )}
         </>
       }
       after={
