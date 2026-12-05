@@ -52,8 +52,9 @@ room and share the new link.
 
 **Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek,
 moving playback to another Connect device, and starting a song from the host's playlists or saved albums (the
-library button beside the speaker's; it opens on the last playlist or album picked, with the song playing marked). When playback has been paused long enough for Spotify to drop it, the
-last song stays on screen and play resumes it. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
+library button beside the speaker's; it opens on the last playlist or album picked, with the song playing marked).
+Starting music from the Spotify app works just as well; the tab follows it either way. When playback has been paused
+long enough for Spotify to drop it, the last song stays on screen and play resumes it. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. While the host's room has a round on,
 the tab hides the song so it can't give the answer away. Open it directly at `#now`.
 
@@ -144,6 +145,13 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
 
 ## Notes
 
+- The library lists the songs only of playlists you own or collaborate on (the same Spotify rule as above); any
+  other playlist shows a message and its **Play** button starts it from the top. Saved albums need the
+  `user-library-read` scope, asked for at login since the library was added: a host who logged in before sees only
+  playlists until they log out and in again. Earlier logins keep working because saved tokens are checked against
+  the older scope list only (spotipy drops a token missing a scope it expects, then prompts on stdin).
+- **Previous** on the first song of an album or playlist restarts it: Spotify refuses "previous" there (403), where
+  its own app restarts the song.
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
