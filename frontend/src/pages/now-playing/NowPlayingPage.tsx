@@ -245,49 +245,52 @@ function SongLyrics({
     localStorage.setItem(BY_WORD_KEY, on ? "on" : "off");
   };
   return (
-    <Lyrics
-      data={data}
-      positionMs={positionMs + offset}
-      onSeek={(ms) => onSeek(ms - offset)}
-      byWord={byWord}
-      before={
-        <>
-          <SongInfo data={data} />
-          {artist && <ArtistCard artist={artist} />}
-          {data.synced && (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <>
+      {/* About the song and its artist, apart from the lyrics; side by side from tablet width. */}
+      <div className="grid items-start gap-3 sm:grid-cols-2">
+        <SongInfo data={data} />
+        {artist && <ArtistCard artist={artist} />}
+      </div>
+      <Lyrics
+        data={data}
+        positionMs={positionMs + offset}
+        onSeek={(ms) => onSeek(ms - offset)}
+        byWord={byWord}
+        controls={
+          data.synced && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               {hasWords && <HighlightToggle byWord={byWord} onChange={changeByWord} />}
               <OffsetControl offset={offset} onChange={setOffset} />
             </div>
-          )}
-        </>
-      }
-      after={
-        <>
-          {video && <YouTubeVideo id={video} />}
-          <div className="flex flex-wrap gap-4">
-            {data.genius_url && (
-              <SourceLink href={data.genius_url} source="genius" label="This song on Genius" />
-            )}
-            {data.lrclib_url && (
-              <SourceLink href={data.lrclib_url} source="lrclib" label="Lyrics on LRCLIB" />
-            )}
-            {video ? (
-              <SourceLink
-                href={`https://www.youtube.com/watch?v=${video}`}
-                source="youtube"
-                label="Video on YouTube"
-              />
-            ) : (
-              <SourceLink
-                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`}
-                source="youtube"
-                label="Search on YouTube"
-              />
-            )}
-          </div>
-        </>
-      }
-    />
+          )
+        }
+        after={
+          <>
+            {video && <YouTubeVideo id={video} />}
+            <div className="flex flex-wrap gap-4">
+              {data.genius_url && (
+                <SourceLink href={data.genius_url} source="genius" label="This song on Genius" />
+              )}
+              {data.lrclib_url && (
+                <SourceLink href={data.lrclib_url} source="lrclib" label="Lyrics on LRCLIB" />
+              )}
+              {video ? (
+                <SourceLink
+                  href={`https://www.youtube.com/watch?v=${video}`}
+                  source="youtube"
+                  label="Video on YouTube"
+                />
+              ) : (
+                <SourceLink
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`}
+                  source="youtube"
+                  label="Search on YouTube"
+                />
+              )}
+            </div>
+          </>
+        }
+      />
+    </>
   );
 }
