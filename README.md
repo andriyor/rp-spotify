@@ -147,13 +147,17 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
   the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
 - **No icon dependency.** The Genius, MusicBrainz and YouTube marks are copied from Simple Icons (CC0) into
   `brandIcons.ts`; LRCLIB's is drawn as text like its favicon.
+- **TanStack Query for server data.** Polling (every second for the game, 3.5 seconds for Now playing, paused in a
+  background tab), retrying MusicBrainz, and keeping each song's lyrics, artist and genre look-ups for the session
+  are its options rather than hand-written timers and flags. Counting the position forward and the song-end check
+  stay custom.
 - **Frontend in Feature-Sliced layers.** `frontend/src` is split by layer, and each layer only imports from
   the ones below it, file by file (no `index.ts` barrels, which add files and slow Vite's dev reloads):
   - `app/`: entry point and the Game / Now playing tabs.
   - `pages/`: `game`, `now-playing` (data loading and layout).
   - `widgets/`: page blocks such as `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`, `artist-info`.
   - `features/`: user actions used in several places: `join-game`, `pick-device`, `explain-genre`.
-  - `entities/`: `game` (state, points, `useGame`), `song`, `artist` types.
+  - `entities/`: `game` (state, points, `useGame`), `song` and `artist` (types and their queries).
   - `shared/`: the API client and UI pieces (`Button`, `Card`, `SourceLink`, `YouTubeVideo`).
 - **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
 

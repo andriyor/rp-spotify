@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
+import { useArtist } from "../../entities/artist/queries";
 import type { LyricsData, NowPlayingState } from "../../entities/song/model";
+import { NOW_PLAYING_KEY, useLyrics, useNowPlaying } from "../../entities/song/queries";
 import { api, ApiError, type Body } from "../../shared/api/client";
 import { SourceLink } from "../../shared/ui/SourceLink";
 import { YouTubeVideo } from "../../shared/ui/YouTubeVideo";
@@ -10,136 +13,67 @@ import { Lyrics } from "../../widgets/lyrics/Lyrics";
 import { PlayerBar } from "../../widgets/player-bar/PlayerBar";
 import { SongInfo } from "../../widgets/song-info/SongInfo";
 
-// Progress is counted locally, so polling only has to notice changes made elsewhere (another song, a pause,
-// a seek from a phone). Own taps refresh straight away, and a song's end triggers its own check below.
-const POLL_MS = 3500;
 // Check this long after the song should have ended, so Spotify has moved to the next one.
 const SONG_END_GRACE_MS = 800;
 const TICK_MS = 200;
-const GENRE_RETRY_MS = 5000;
 
 export function NowPlayingPage() {
-  const [np, setNp] = useState<NowPlayingState | null>(null);
-  const [receivedAt, setReceivedAt] = useState(0);
-  const [now, setNow] = useState(() => performance.now());
-  const [loggedOut, setLoggedOut] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  // The last finished lookup; a different track id than the playing one means it's still loading.
-  const [lyrics, setLyrics] = useState<{
-    trackId: string;
-    data: LyricsData | null;
-    error: string;
-  } | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      const data = await api<NowPlayingState>("/api/now-playing");
-      setNp(data);
-      setReceivedAt(performance.now());
-      setLoggedOut(false);
-      setError("");
-    } catch (error_) {
-      if (error_ instanceof ApiError && error_.status === 503) {
-        setLoggedOut(true);
-      } else {
-        setError((error_ as Error).message);
-      }
-    }
-  }, []);
-
+  const queryClient = useQueryClient();
+  const nowPlaying = useNowPlaying();
+  const np = nowPlaying.data ?? null;
+  const receivedAt = nowPlaying.dataUpdatedAt;
+  const loggedOut = nowPlaying.error instanceof ApiError && nowPlaying.error.status === 503;
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const first = setTimeout(refresh, 0);
-    const poll = setInterval(() => !document.hidden && void refresh(), POLL_MS);
-    const tick = setInterval(() => setNow(performance.now()), TICK_MS);
-    return () => {
-      clearTimeout(first);
-      clearInterval(poll);
-      clearInterval(tick);
-    };
-  }, [refresh]);
+    const tick = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(tick);
+  }, []);
 
   const shown = np && !np.hidden ? np : null;
   const track = shown?.track ?? null;
-  const trackId = track?.id ?? null;
 
   // Show the next song when this one ends instead of waiting for the next poll.
   const playing = shown?.is_playing ?? false;
   const remainingMs = track && shown ? track.duration_ms - shown.progress_ms : null;
+  const { refetch } = nowPlaying;
   useEffect(() => {
     if (!playing || remainingMs === null) {
       return;
     }
-    const id = setTimeout(refresh, Math.max(0, remainingMs) + SONG_END_GRACE_MS);
+    const id = setTimeout(() => void refetch(), Math.max(0, remainingMs) + SONG_END_GRACE_MS);
     return () => clearTimeout(id);
-  }, [playing, remainingMs, receivedAt, refresh]);
+  }, [playing, remainingMs, receivedAt, refetch]);
 
-  useEffect(() => {
-    if (!trackId) {
-      return;
-    }
-    let cancelled = false;
-    api<LyricsData>(`/api/lyrics?track_id=${trackId}`)
-      .then((data) => !cancelled && setLyrics({ trackId, data, error: "" }))
-      .catch(
-        (error_: Error) => !cancelled && setLyrics({ trackId, data: null, error: error_.message }),
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [trackId]);
+  const lyrics = useLyrics(track?.id ?? null);
 
   // Genres and facts describe the artist (MusicBrainz has few genres per song), so look them up per first artist.
-  const artist = track?.artists[0] ?? null;
-  const [artistInfo, setArtistInfo] = useState<ArtistInfo | null>(null);
-  useEffect(() => {
-    if (!artist) {
-      return;
-    }
-    let cancelled = false;
-    let retry: ReturnType<typeof setTimeout>;
-    const load = (triesLeft: number) =>
-      api<ArtistInfo>(`/api/artist?name=${encodeURIComponent(artist)}`)
-        .then((d) => !cancelled && setArtistInfo(d))
-        // MusicBrainz fails now and then; try again a few times, then go without genres.
-        .catch(
-          () =>
-            !cancelled &&
-            triesLeft > 0 &&
-            (retry = setTimeout(() => load(triesLeft - 1), GENRE_RETRY_MS)),
-        );
-    void load(3);
-    return () => {
-      cancelled = true;
-      clearTimeout(retry);
-    };
-  }, [artist]);
-  const shownArtist = artistInfo && artistInfo.name === artist ? artistInfo : null;
+  const artist = useArtist(track?.artists[0] ?? null);
+  const shownArtist = artist.data ?? null;
   const shownGenres = shownArtist?.genres ?? [];
 
   // Genius knows when the song first came out; Spotify's year is the edition playing.
-  const genius = lyrics?.trackId === trackId ? (lyrics?.data?.released ?? null) : null;
+  const genius = lyrics.data?.released ?? null;
   // Genius sometimes dates a later single; the album playing then is the earliest release we know of.
   const released = genius && (!track?.year || genius.year < track.year) ? genius : null;
 
-  async function act(path: string, body: Body = {}): Promise<boolean> {
-    setBusy(true);
-    try {
-      await api(path, body);
-      await refresh();
-      return true;
-    } catch (error_) {
-      setError((error_ as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
+  const action = useMutation({
+    mutationFn: ({ path, body }: { path: string; body: Body }) => api(path, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: NOW_PLAYING_KEY }),
+  });
+  const act = (path: string, body: Body = {}) =>
+    action.mutateAsync({ path, body }).then(
+      () => true,
+      () => false,
+    );
+  // A failed tap shows until the next poll, like a failed poll does.
+  const actionError = action.error && action.submittedAt >= receivedAt ? action.error.message : "";
+  const error = (!loggedOut && nowPlaying.error?.message) || actionError;
 
   async function seek(ms: number) {
     // Show the new position straight away; Spotify can report the old one for a moment.
-    setNp((cur) => (cur && !cur.hidden ? { ...cur, progress_ms: ms } : cur));
-    setReceivedAt(performance.now());
+    queryClient.setQueryData<NowPlayingState>(NOW_PLAYING_KEY, (cur) =>
+      cur && !cur.hidden ? { ...cur, progress_ms: ms } : cur,
+    );
     await act("/api/seek", { position_ms: Math.max(0, Math.round(ms)) });
   }
 
@@ -174,28 +108,24 @@ export function NowPlayingPage() {
           positionMs={position}
           genres={np.hidden ? [] : shownGenres}
           released={released}
-          busy={busy}
+          busy={action.isPending}
           onAct={act}
           onSeek={(ms) => void seek(ms)}
         />
       )}
 
-      {shown && track && lyrics?.trackId !== track.id && (
+      {shown && track && lyrics.isPending && (
         <p className="text-center text-sm text-zinc-500">Looking up lyrics…</p>
       )}
-      {shown && track && lyrics?.trackId === track.id && (
-        <>
-          {lyrics.error && <ErrorBox message={lyrics.error} />}
-          {lyrics.data && (
-            <SongLyrics
-              key={track.id}
-              data={{ ...lyrics.data, released }}
-              artist={shownArtist}
-              positionMs={position}
-              onSeek={seek}
-            />
-          )}
-        </>
+      {shown && track && lyrics.error && <ErrorBox message={lyrics.error.message} />}
+      {shown && track && lyrics.data && (
+        <SongLyrics
+          key={track.id}
+          data={{ ...lyrics.data, released }}
+          artist={shownArtist}
+          positionMs={position}
+          onSeek={seek}
+        />
       )}
     </main>
   );

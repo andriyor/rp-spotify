@@ -1,32 +1,39 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError } from "../../shared/api/client";
 
 type GenreInfo = { summary: string; url: string | null };
 
+const genreKey = (g: string | null) => ["genre", g];
+
 // Tap a genre pill to read what the genre is (Wikipedia, through the backend); lookups are kept for the session.
 export function useGenreInfo() {
+  const queryClient = useQueryClient();
   const [openGenre, setOpenGenre] = useState<string | null>(null);
-  // null: Wikipedia has no article; 'error': the lookup failed, so tapping again retries.
-  const [genreInfo, setGenreInfo] = useState<Record<string, GenreInfo | null | "error">>({});
+  const query = useQuery({
+    queryKey: genreKey(openGenre),
+    // null: Wikipedia has no article.
+    queryFn: () =>
+      api<GenreInfo>(`/api/genre?name=${encodeURIComponent(openGenre ?? "")}`).catch((error) => {
+        if (error instanceof ApiError && error.status === 404) {
+          return null;
+        }
+        throw error;
+      }),
+    enabled: openGenre !== null,
+    staleTime: Infinity,
+  });
+
   function toggleGenre(g: string) {
-    const failed = genreInfo[g] === "error";
-    setOpenGenre(openGenre === g && !failed ? null : g);
-    if (g in genreInfo && !failed) {
+    // A failed lookup is looked up again when tapped, showing "Looking up…" meanwhile.
+    if (queryClient.getQueryState(genreKey(g))?.status === "error") {
+      void queryClient.resetQueries({ queryKey: genreKey(g) });
+      setOpenGenre(g);
       return;
     }
-    setGenreInfo((cur) => {
-      const next = { ...cur };
-      delete next[g]; // back to "Looking up…" while retrying
-      return next;
-    });
-    api<GenreInfo>(`/api/genre?name=${encodeURIComponent(g)}`)
-      .then((d) => setGenreInfo((cur) => ({ ...cur, [g]: d })))
-      .catch((error) =>
-        setGenreInfo((cur) => ({
-          ...cur,
-          [g]: error instanceof ApiError && error.status === 404 ? null : "error",
-        })),
-      );
+    setOpenGenre(openGenre === g ? null : g);
   }
-  return { openGenre, info: openGenre ? genreInfo[openGenre] : undefined, toggleGenre };
+
+  const info = query.isError ? ("error" as const) : query.data;
+  return { openGenre, info, toggleGenre };
 }

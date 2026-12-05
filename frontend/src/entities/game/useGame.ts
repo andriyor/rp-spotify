@@ -1,3 +1,4 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Body } from "../../shared/api/client";
 import type { GameState } from "./model";
@@ -11,10 +12,9 @@ export type Act = (path: string, body?: Body) => Promise<boolean>;
 // Shared game state polled from the server, plus this device's player identity and actions.
 export function useGame() {
   const [playerId, setPlayerId] = useState(() => localStorage.getItem(ID_KEY));
-  const [game, setGame] = useState<{ state: GameState; receivedAt: number } | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => performance.now());
+  const queryClient = useQueryClient();
+  const [joinError, setJoinError] = useState("");
+  const [now, setNow] = useState(() => Date.now());
 
   // The server lost this player (e.g. it restarted): rejoin with the saved name, else show the join form.
   const forget = useCallback(async () => {
@@ -33,79 +33,74 @@ export function useGame() {
     setPlayerId(null);
   }, []);
 
-  const refresh = useCallback(async () => {
-    try {
+  const game = useQuery({
+    queryKey: ["game", playerId],
+    queryFn: async () => {
       const state = await api<GameState>(
         `/api/state?player_id=${encodeURIComponent(playerId ?? "")}`,
       );
-      setGame({ state, receivedAt: performance.now() });
       const me = state.players.find((p) => p.you);
       if (me) {
         localStorage.setItem(NAME_KEY, me.name);
       } else if (playerId) {
         void forget();
       }
-    } catch {
-      // keep the last state; the next poll retries
-    }
-  }, [playerId, forget]);
-
-  useEffect(() => {
-    const first = setTimeout(refresh, 0);
-    const id = setInterval(refresh, POLL_MS);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [refresh]);
+      return state;
+    },
+    refetchInterval: POLL_MS,
+    // Keep showing the game while a new player id loads its first state.
+    placeholderData: keepPreviousData,
+  });
 
   // Tick the clock between polls so the countdown moves smoothly.
-  const playing = game?.state.phase === "playing";
+  const playing = game.data?.phase === "playing";
   useEffect(() => {
     if (!playing) {
       return;
     }
-    const id = setInterval(() => setNow(performance.now()), 200);
+    const id = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(id);
   }, [playing]);
 
-  const act: Act = async (path, body = {}) => {
-    setBusy(true);
-    setError("");
-    try {
-      await api(path, { player_id: playerId, ...body });
-      return true;
-    } catch (error_) {
+  const action = useMutation({
+    mutationFn: ({ path, body }: { path: string; body: Body }) =>
+      api(path, { player_id: playerId, ...body }),
+    onError: (error_) => {
       if (error_ instanceof ApiError && error_.status === 401) {
         void forget();
-      } else {
-        setError((error_ as Error).message);
       }
-      return false;
-    } finally {
-      setBusy(false);
-      void refresh();
-    }
-  };
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["game"] }),
+  });
+  const act: Act = (path, body = {}) =>
+    action.mutateAsync({ path, body }).then(
+      () => true,
+      () => false,
+    );
+  // A lost player rejoins instead of seeing the error.
+  const actionError =
+    action.error && !(action.error instanceof ApiError && action.error.status === 401)
+      ? action.error.message
+      : "";
 
   async function join(name: string) {
-    setError("");
+    setJoinError("");
     try {
       const { player_id } = await api<{ player_id: string }>("/api/join", { name });
       localStorage.setItem(ID_KEY, player_id);
       localStorage.setItem(NAME_KEY, name.trim());
       setPlayerId(player_id);
     } catch (error_) {
-      setError((error_ as Error).message);
+      setJoinError((error_ as Error).message);
     }
   }
 
-  const state = game?.state ?? null;
+  const state = game.data ?? null;
   const elapsed =
-    game && playing
+    state && playing
       ? Math.min(
-          game.state.elapsed + (now - game.receivedAt) / 1000,
-          game.state.config.round_seconds,
+          state.elapsed + (game.isPlaceholderData ? 0 : now - game.dataUpdatedAt) / 1000,
+          state.config.round_seconds,
         )
       : (state?.elapsed ?? 0);
 
@@ -113,8 +108,8 @@ export function useGame() {
     playerId,
     state,
     elapsed,
-    error,
-    busy,
+    error: joinError || actionError,
+    busy: action.isPending,
     act,
     join,
     savedName: localStorage.getItem(NAME_KEY) ?? "",
