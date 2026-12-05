@@ -2,6 +2,7 @@ import { Calendar, Disc3, Pause, Play, SkipBack, SkipForward, UserRound } from "
 import { useEffect, useRef, useState } from "react";
 import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
+import { clock } from "../../shared/lib/clock";
 import { GenrePanel, GenrePills } from "../../features/explain-genre/GenreInfo";
 import { useGenreInfo } from "../../features/explain-genre/useGenreInfo";
 import { LibraryButton } from "../../features/pick-from-library/LibraryPicker";
@@ -26,11 +27,6 @@ function Icon({ name, className = "size-5" }: { name: keyof typeof ICONS; classN
   return (
     <Glyph className={`shrink-0 ${className}`} fill={FILLED.has(name) ? "currentColor" : "none"} />
   );
-}
-
-function clock(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 type Props = {

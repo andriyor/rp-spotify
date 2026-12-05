@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Library, Play } from "lucide-react";
 import { useState } from "react";
 import { api, type Body } from "../../shared/api/client";
+import { clock } from "../../shared/lib/clock";
 import { Button, ErrorBox } from "../../shared/ui/ui";
 
 type Collection = { uri: string; name: string; image: string | null; by: string | null };
@@ -32,7 +33,7 @@ function Row({ item, onClick }: { item: Collection; onClick: () => void }) {
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-zinc-100">{item.name}</span>
-        {item.by && <span className="block truncate text-xs text-zinc-500">{item.by}</span>}
+        {item.by && <span className="block truncate text-xs text-zinc-400">{item.by}</span>}
       </span>
     </button>
   );
@@ -49,8 +50,10 @@ function Section({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">{title}</h3>
-      {items.length === 0 && <p className="text-zinc-500">None saved.</p>}
+      <h3 className="px-2 text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+        {title}
+      </h3>
+      {items.length === 0 && <p className="text-zinc-400">None saved.</p>}
       <div className="flex max-h-72 flex-col overflow-y-auto">
         {items.map((c) => (
           <Row key={c.uri} item={c} onClick={() => onPick(c)} />
@@ -102,8 +105,16 @@ function Tracks({
         >
           <ChevronLeft className="size-4" />
         </button>
-        <span className="min-w-0 flex-1 truncate font-semibold text-zinc-100">
-          {collection.name}
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+            {collection.uri.startsWith("spotify:album:") ? "Album" : "Playlist"}
+          </span>
+          <span className="block truncate text-base font-bold text-zinc-100">
+            {collection.name}
+          </span>
+          {collection.by && (
+            <span className="block truncate text-xs text-zinc-400">{collection.by}</span>
+          )}
         </span>
         <Button
           className="flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-sm"
@@ -114,7 +125,7 @@ function Tracks({
           Play
         </Button>
       </div>
-      {tracks.isPending && <p className="text-zinc-500">Loading songs…</p>}
+      {tracks.isPending && <p className="text-zinc-400">Loading songs…</p>}
       {tracks.error && <ErrorBox message={tracks.error.message} />}
       {tracks.data && (
         <ol className="flex flex-col">
@@ -133,13 +144,16 @@ function Tracks({
                     className="size-10 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
-                  <span className="w-6 shrink-0 text-right text-xs text-zinc-500 tabular-nums">
+                  <span className="w-10 shrink-0 text-center text-xs text-zinc-400 tabular-nums">
                     {i + 1}
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-zinc-100">{t.name}</span>
-                  <span className="block truncate text-xs text-zinc-500">{t.artists}</span>
+                  <span className="block truncate font-medium text-zinc-100">{t.name}</span>
+                  <span className="block truncate text-xs text-zinc-400">{t.artists}</span>
+                </span>
+                <span className="shrink-0 text-xs text-zinc-400 tabular-nums">
+                  {clock(t.duration_ms)}
                 </span>
               </button>
             </li>
@@ -173,15 +187,15 @@ function LibraryBrowser({ busy, onAct, onPlayed }: Props & { onPlayed: () => voi
   }
   return (
     <>
-      {library.isPending && <p className="text-sm text-zinc-500">Loading your library…</p>}
+      {library.isPending && <p className="text-zinc-400">Loading your library…</p>}
       {library.error && <ErrorBox message={library.error.message} />}
       {library.data && (
-        <div className="grid gap-4 text-sm sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Section title="Playlists" items={library.data.playlists} onPick={setPicked} />
           {library.data.albums ? (
             <Section title="Albums" items={library.data.albums} onPick={setPicked} />
           ) : (
-            <p className="text-zinc-500">Log out and in again to see your saved albums.</p>
+            <p className="text-zinc-400">Log out and in again to see your saved albums.</p>
           )}
         </div>
       )}
@@ -192,7 +206,7 @@ function LibraryBrowser({ busy, onAct, onPlayed }: Props & { onPlayed: () => voi
 // Nothing is playing: the library is the next step, so it shows in full.
 export function LibraryInline(props: Props) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
+    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-3 text-sm ring-1 ring-white/10">
       <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
         Play from your library
       </h2>
@@ -218,7 +232,7 @@ export function LibraryButton(props: Props) {
         <Library className="size-5" />
       </button>
       {open && (
-        <div className="absolute inset-x-3 top-full z-30 mt-2 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl bg-zinc-900 p-3 shadow-2xl ring-1 shadow-black/60 ring-white/10">
+        <div className="absolute inset-x-3 top-full z-30 mt-2 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl bg-zinc-900 p-3 text-sm shadow-2xl ring-1 shadow-black/60 ring-white/10">
           <LibraryBrowser {...props} onPlayed={() => setOpen(false)} />
         </div>
       )}

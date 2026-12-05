@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Self-hosted (no request to Google): Latin, Cyrillic and Greek; other scripts in lyrics fall back to the system's. */
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer base {
   html {
     color-scheme: dark;
