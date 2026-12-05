@@ -326,6 +326,8 @@ class SpotifyMusic:
                 "name": t["name"],
                 "artists": ", ".join(a["name"] for a in t["artists"]),
                 "duration_ms": t["duration_ms"],
+                # Album songs come without their album: the cover would be the same on every row anyway.
+                "image": _image(t["album"]) if t.get("album") else None,
             }
             for t in found
         ]

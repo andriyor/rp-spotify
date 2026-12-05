@@ -7,7 +7,14 @@ import { Button, ErrorBox, FoldCard } from "../../shared/ui/ui";
 type Collection = { uri: string; name: string; image: string | null; by: string | null };
 // albums is null for a login from before saved albums were asked for.
 type LibraryData = { playlists: Array<Collection>; albums: Array<Collection> | null };
-type LibraryTrack = { uri: string; name: string; artists: string; duration_ms: number };
+// image: the song's album cover in a playlist; null in an album, where every row would show the same one.
+type LibraryTrack = {
+  uri: string;
+  name: string;
+  artists: string;
+  duration_ms: number;
+  image: string | null;
+};
 
 const LIBRARY_STALE_MS = 5 * 60_000;
 
@@ -113,9 +120,13 @@ function Tracks({
                 onClick={() => play(t.uri)}
                 className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:opacity-50"
               >
-                <span className="w-6 shrink-0 text-right text-xs text-zinc-500 tabular-nums">
-                  {i + 1}
-                </span>
+                {t.image ? (
+                  <img src={t.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <span className="w-6 shrink-0 text-right text-xs text-zinc-500 tabular-nums">
+                    {i + 1}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-zinc-100">{t.name}</span>
                   <span className="block truncate text-xs text-zinc-500">{t.artists}</span>

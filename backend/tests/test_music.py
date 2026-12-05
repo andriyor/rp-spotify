@@ -357,7 +357,7 @@ def test_library_lists_playlists_and_albums_and_tolerates_an_old_login():
 def test_context_tracks_of_an_album_and_an_unlistable_playlist():
     m = SpotifyMusic(LibrarySp())
     assert m.context_tracks("spotify:album:a") == [
-        {"uri": "spotify:track:1", "name": "T1", "artists": "A", "duration_ms": 1000}
+        {"uri": "spotify:track:1", "name": "T1", "artists": "A", "duration_ms": 1000, "image": None}
     ]
     with pytest.raises(AppError) as e:
         SpotifyMusic(LibrarySp(forbidden=True)).context_tracks(f"spotify:playlist:{PID}")
