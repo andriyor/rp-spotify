@@ -40,10 +40,13 @@ export function DevicePicker({
   current,
   busy,
   onSelect,
+  compact = false,
 }: {
   current: CurrentDevice;
   busy: boolean;
   onSelect: (deviceId: string) => Promise<boolean>;
+  // Just an icon button, with the list dropping down over the nearest positioned parent (a phone's player card).
+  compact?: boolean;
 }) {
   const [devices, setDevices] = useState<Array<Device> | null>(null);
   const [loading, setLoading] = useState(false);
@@ -62,13 +65,97 @@ export function DevicePicker({
     }
   }
 
+  const list = open && (
+    <div className="devices flex flex-col gap-1 rounded-2xl bg-black/20 p-1.5 ring-1 ring-white/5">
+      {devices.length === 0 && (
+        <p className="p-2 text-sm text-zinc-500">
+          No devices found. Open Spotify on the device you want, then refresh.
+        </p>
+      )}
+      {devices.map((d) => {
+        const isCurrent = d.id === current?.id;
+        return (
+          <button
+            type="button"
+            key={d.id}
+            disabled={busy || d.is_restricted || isCurrent}
+            onClick={async () => {
+              if (await onSelect(d.id)) {
+                setDevices(null);
+              }
+            }}
+            className={`flex items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:cursor-default ${isCurrent ? "bg-emerald-400/10" : ""} ${d.is_restricted ? "opacity-40" : ""}`}
+          >
+            <DeviceIcon
+              type={d.type}
+              className={`size-5 shrink-0 ${isCurrent ? "text-emerald-300" : "text-zinc-400"}`}
+            />
+            <span className="min-w-0 flex-1">
+              <span className={`block truncate font-medium ${isCurrent ? "text-emerald-200" : ""}`}>
+                {d.name}
+              </span>
+              <span className="block text-xs text-zinc-500">
+                {d.is_restricted ? "Can’t be controlled" : isCurrent ? "Playing here" : d.type}
+              </span>
+            </span>
+            {isCurrent && <Check className="size-4 shrink-0 text-emerald-300" />}
+          </button>
+        );
+      })}
+      <Button
+        variant="ghost"
+        className="mt-1 flex items-center justify-center gap-2 py-2 text-sm"
+        disabled={loading}
+        onClick={load}
+      >
+        <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
+        Refresh
+      </Button>
+    </div>
+  );
+  const errorText = error && (
+    <p role="alert" className="text-sm text-rose-400">
+      {error}
+    </p>
+  );
+  const toggle = () => (open ? setDevices(null) : void load());
+
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={`Speaker: ${current?.name ?? "the active Spotify device"}. Change`}
+          title={current?.name ?? "Speaker"}
+          disabled={loading}
+          onClick={toggle}
+          className={`grid size-12 place-items-center rounded-2xl transition ${open ? "bg-emerald-400/20 text-emerald-200" : "bg-white/5 text-emerald-300 hover:bg-white/10"}`}
+        >
+          {loading ? (
+            <RefreshCw className="size-5 animate-spin" />
+          ) : (
+            <DeviceIcon type={current?.type} className="size-5" />
+          )}
+        </button>
+        {(list || errorText) && (
+          <div className="absolute inset-x-3 top-full z-30 mt-2 flex flex-col gap-2 rounded-2xl bg-zinc-900 p-2 shadow-2xl ring-1 shadow-black/60 ring-white/10">
+            <p className="px-2 pt-1 text-xs text-zinc-400">Play on</p>
+            {list}
+            {errorText}
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <button
         type="button"
         aria-expanded={open}
         disabled={loading}
-        onClick={() => (open ? setDevices(null) : void load())}
+        onClick={toggle}
         className="flex items-center gap-3 rounded-2xl p-1 text-left transition hover:bg-white/5"
       >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
@@ -86,61 +173,8 @@ export function DevicePicker({
         </span>
       </button>
 
-      {open && (
-        <div className="devices flex flex-col gap-1 rounded-2xl bg-black/20 p-1.5 ring-1 ring-white/5">
-          {devices.length === 0 && (
-            <p className="p-2 text-sm text-zinc-500">
-              No devices found. Open Spotify on the device you want, then refresh.
-            </p>
-          )}
-          {devices.map((d) => {
-            const isCurrent = d.id === current?.id;
-            return (
-              <button
-                type="button"
-                key={d.id}
-                disabled={busy || d.is_restricted || isCurrent}
-                onClick={async () => {
-                  if (await onSelect(d.id)) {
-                    setDevices(null);
-                  }
-                }}
-                className={`flex items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:cursor-default ${isCurrent ? "bg-emerald-400/10" : ""} ${d.is_restricted ? "opacity-40" : ""}`}
-              >
-                <DeviceIcon
-                  type={d.type}
-                  className={`size-5 shrink-0 ${isCurrent ? "text-emerald-300" : "text-zinc-400"}`}
-                />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={`block truncate font-medium ${isCurrent ? "text-emerald-200" : ""}`}
-                  >
-                    {d.name}
-                  </span>
-                  <span className="block text-xs text-zinc-500">
-                    {d.is_restricted ? "Can’t be controlled" : isCurrent ? "Playing here" : d.type}
-                  </span>
-                </span>
-                {isCurrent && <Check className="size-4 shrink-0 text-emerald-300" />}
-              </button>
-            );
-          })}
-          <Button
-            variant="ghost"
-            className="mt-1 flex items-center justify-center gap-2 py-2 text-sm"
-            disabled={loading}
-            onClick={load}
-          >
-            <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-rose-400">
-          {error}
-        </p>
-      )}
+      {list}
+      {errorText}
     </div>
   );
 }

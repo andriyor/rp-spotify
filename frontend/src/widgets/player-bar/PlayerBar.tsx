@@ -8,7 +8,6 @@ import { PlayOriginal } from "../../features/play-original/PlayOriginal";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { Button, Card } from "../../shared/ui/ui";
 
-// Drawn icons: the ⏮ ⏭ characters are missing from many fonts.
 // Transport icons are filled, like Spotify's; the small labels stay outlined.
 const ICONS = {
   previous: SkipBack,
@@ -102,7 +101,10 @@ export function PlayerBar({
 
   return (
     <>
-      <Card className="z-10 sm:sticky sm:top-2 flex flex-col gap-3 bg-zinc-900! p-3" pad={false}>
+      <Card
+        className="relative z-10 sm:sticky sm:top-2 flex flex-col gap-3 bg-zinc-900! p-3"
+        pad={false}
+      >
         <div className="flex items-center gap-3">
           {track?.image ? (
             <img
@@ -188,14 +190,28 @@ export function PlayerBar({
         )}
 
         {/* On a phone the buttons get their own row under the slider, larger for thumbs. */}
-        {shown && <div className="flex justify-center sm:hidden">{controls("size-12")}</div>}
+        {shown && (
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center sm:hidden">
+            <div>
+              <DevicePicker
+                compact
+                current={shown.device}
+                busy={busy}
+                onSelect={(deviceId) => onAct("/api/transfer", { device_id: deviceId })}
+              />
+            </div>
+            {controls("size-12")}
+          </div>
+        )}
 
         {shown && (
-          <DevicePicker
-            current={shown.device}
-            busy={busy}
-            onSelect={(deviceId) => onAct("/api/transfer", { device_id: deviceId })}
-          />
+          <div className="hidden sm:block">
+            <DevicePicker
+              current={shown.device}
+              busy={busy}
+              onSelect={(deviceId) => onAct("/api/transfer", { device_id: deviceId })}
+            />
+          </div>
         )}
       </Card>
 
