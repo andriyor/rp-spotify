@@ -69,8 +69,8 @@ def app(monkeypatch):
 
 
 def wrap_host(make):
-    def host(user_id, name):
-        h = make(user_id, name)
+    def host(user_id, name, image=None):
+        h = make(user_id, name, image)
         if not isinstance(h.music, FakeMusic):
             h.music = FakeMusic()
         return h
@@ -106,7 +106,7 @@ def test_host_routes_need_a_login(app):
 
 def test_host_creates_a_room_and_a_guest_joins_with_the_code(app):
     host = logged_in("alice")
-    assert host.get("/api/me").json() == {"name": "Alice", "room": None}
+    assert host.get("/api/me").json() == {"name": "Alice", "image": None, "room": None}
     code = host.post("/api/room").json()["code"]
     assert host.get("/api/me").json()["room"] == code
 

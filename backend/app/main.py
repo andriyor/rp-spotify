@@ -117,7 +117,7 @@ def callback(
 
 @app.get("/api/me")
 def me(host: CurrentHost):
-    return {"name": host.name, "room": host.room.code if host.room else None}
+    return {"name": host.name, "image": host.image, "room": host.room.code if host.room else None}
 
 
 @app.post("/api/logout")

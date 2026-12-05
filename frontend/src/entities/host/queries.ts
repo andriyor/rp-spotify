@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../../shared/api/client";
 
-export type Me = { name: string; room: string | null };
+export type Me = { name: string; image: string | null; room: string | null };
 
 export const ME_KEY = ["me"];
 

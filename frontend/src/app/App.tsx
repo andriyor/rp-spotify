@@ -3,6 +3,7 @@ import { roomHref, useMe } from "../entities/host/queries";
 import { GamePage } from "../pages/game/GamePage";
 import { HomePage } from "../pages/home/HomePage";
 import { NowPlayingPage } from "../pages/now-playing/NowPlayingPage";
+import { AccountBar } from "../widgets/account-bar/AccountBar";
 
 // #/r/<code>: a room (anyone with the link); #now: the host's Now playing; anything else: home.
 type Route = { page: "home" } | { page: "now" } | { page: "room"; code: string };
@@ -29,7 +30,7 @@ function TabLink({ active, href, label }: { active: boolean; href: string; label
 
 function Tabs({ route, room }: { route: Route; room: string | null }) {
   return (
-    <nav className="flex justify-center pt-4">
+    <nav>
       <div className="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10">
         <TabLink active={route.page !== "now"} href={room ? roomHref(room) : "#"} label="Game" />
         <TabLink active={route.page === "now"} href="#now" label="Now playing" />
@@ -50,7 +51,12 @@ export default function App() {
 
   return (
     <>
-      {host && <Tabs route={route} room={host.room} />}
+      {host && (
+        <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-4">
+          <Tabs route={route} room={host.room} />
+          <AccountBar host={host} />
+        </header>
+      )}
       {route.page === "room" ? (
         <GamePage key={route.code} code={route.code} />
       ) : route.page === "now" && host ? (

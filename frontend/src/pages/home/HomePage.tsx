@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AudioLines, Check, Gamepad2, Headphones, LogOut, type LucideIcon } from "lucide-react";
+import { AudioLines, Check, Gamepad2, Headphones, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ME_KEY, roomHref, useMe } from "../../entities/host/queries";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
@@ -53,11 +53,6 @@ export function HomePage() {
       location.hash = roomHref(code);
     },
   });
-  const logout = useMutation({
-    mutationFn: () => api("/api/logout", {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
-  });
-
   if (me.isPending) {
     return (
       <main className="grid min-h-dvh place-items-center text-zinc-400" aria-busy="true">
@@ -143,16 +138,7 @@ export function HomePage() {
         )}
       </Section>
 
-      {host ? (
-        <Button
-          variant="ghost"
-          className="flex items-center justify-center gap-2 text-sm"
-          onClick={() => logout.mutate()}
-        >
-          <LogOut className="size-4" />
-          Log out
-        </Button>
-      ) : (
+      {!host && (
         <div className="flex flex-col gap-2">
           <a
             href="/api/login"

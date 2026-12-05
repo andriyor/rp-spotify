@@ -40,6 +40,7 @@ class Host:
     user_id: str
     name: str
     music: SpotifyMusic
+    image: str | None = None  # Spotify profile picture
     room: Room | None = None
 
 
@@ -58,11 +59,12 @@ class Hosts:
         """A client on the host's own token file, which spotipy refreshes as it goes."""
         return spotipy.Spotify(auth_manager=oauth(CacheFileHandler(self._token_file(user_id))))
 
-    def _host(self, user_id: str, name: str) -> Host:
+    def _host(self, user_id: str, name: str, image: str | None = None) -> Host:
         if user_id not in self.by_id:
             self.by_id[user_id] = Host(user_id, name, SpotifyMusic(self._spotify(user_id), store=self.store))
-        self.by_id[user_id].name = name
-        return self.by_id[user_id]
+        host = self.by_id[user_id]
+        host.name, host.image = name, image
+        return host
 
     def load(self):
         """Hosts who logged in before a restart stay logged in; their rooms, like games, don't survive it."""
@@ -70,8 +72,10 @@ class Hosts:
             for f in os.listdir(self.token_dir):
                 if f.endswith(".json"):
                     user_id = f.removesuffix(".json")
-                    name = self.store.get("host", user_id)
-                    self._host(user_id, user_id if name is MISS else name)
+                    profile = self.store.get("host", user_id)
+                    # Saved before profile pictures were kept: just the name.
+                    profile = {"name": profile} if isinstance(profile, str) else profile if isinstance(profile, dict) else {}
+                    self._host(user_id, profile.get("name") or user_id, profile.get("image"))
 
     def authorize_url(self, state: str) -> str:
         return oauth(MemoryCacheHandler()).get_authorize_url(state=state)
@@ -80,10 +84,11 @@ class Hosts:
         """Finish a Spotify login: keep the host's token and return a new session id for their browser."""
         token, me = self.exchange(code)
         user_id, name = me["id"], me.get("display_name") or me["id"]
+        image = next((i["url"] for i in me.get("images") or [] if i.get("url")), None)
         CacheFileHandler(self._token_file(user_id)).save_token_to_cache(token)
         with self.lock:
-            self._host(user_id, name)
-        self.store.put("host", user_id, name)
+            self._host(user_id, name, image)
+        self.store.put("host", user_id, {"name": name, "image": image})
         session = secrets.token_urlsafe(32)
         self.store.put("session", session, user_id)  # sessions last as long as the store keeps rows (30 days)
         return session
