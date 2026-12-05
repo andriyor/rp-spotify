@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react";
 
 type Variant = "primary" | "buzz" | "ghost" | "good" | "bad";
 
@@ -29,13 +29,16 @@ export function Card({
   children,
   className = "",
   pad = true,
+  ref,
 }: {
   children: ReactNode;
   className?: string;
   pad?: boolean;
+  ref?: Ref<HTMLElement>;
 }) {
   return (
     <section
+      ref={ref}
       className={`rounded-3xl bg-zinc-900/80 shadow-xl shadow-black/30 ring-1 ring-white/10 ${pad ? "p-4 sm:p-5" : ""} ${className}`}
     >
       {children}

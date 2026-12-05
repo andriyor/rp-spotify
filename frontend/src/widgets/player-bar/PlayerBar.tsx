@@ -1,5 +1,5 @@
 import { Calendar, Disc3, Pause, Play, SkipBack, SkipForward, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
 import { GenrePanel, GenrePills } from "../../features/explain-genre/GenreInfo";
@@ -57,6 +57,18 @@ export function PlayerBar({
   const track = shown?.track ?? null;
   const firstYear = released?.year ?? null;
   const genre = useGenreInfo();
+  // The mini player is only needed once the full card has scrolled away.
+  const cardRef = useRef<HTMLElement>(null);
+  const [cardVisible, setCardVisible] = useState(true);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setCardVisible(entry.isIntersecting));
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
   // Where the progress slider is while it's being dragged; sent to Spotify on release.
   const [dragMs, setDragMs] = useState<number | null>(null);
   function commitDrag() {
@@ -102,6 +114,7 @@ export function PlayerBar({
   return (
     <>
       <Card
+        ref={cardRef}
         className="relative z-10 sm:sticky sm:top-2 flex flex-col gap-3 bg-zinc-900! p-3"
         pad={false}
       >
@@ -217,7 +230,10 @@ export function PlayerBar({
 
       {/* A phone's mini player: the song and play/pause stay in reach at the bottom while the lyrics scroll. */}
       {shown && track && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+        <div
+          inert={cardVisible}
+          className={`fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-300 sm:hidden ${cardVisible ? "translate-y-full" : "translate-y-0"}`}
+        >
           <div
             aria-hidden="true"
             className="h-0.5 bg-emerald-400"
