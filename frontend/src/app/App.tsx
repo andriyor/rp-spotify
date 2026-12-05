@@ -1,3 +1,4 @@
+import { House } from "lucide-react";
 import { useEffect, useState } from "react";
 import { roomHref, useMe } from "../entities/host/queries";
 import { GamePage } from "../pages/game/GamePage";
@@ -28,11 +29,20 @@ function TabLink({ active, href, label }: { active: boolean; href: string; label
   );
 }
 
+// Shown away from home: a way back there, and a switch between the game and Now playing.
 function Tabs({ route, room }: { route: Route; room: string | null }) {
   return (
-    <nav>
+    <nav className="flex items-center gap-2">
+      <a
+        href="#"
+        title="Home"
+        aria-label="Home"
+        className="grid size-10 place-items-center rounded-full bg-white/5 text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
+      >
+        <House className="size-4" />
+      </a>
       <div className="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10">
-        <TabLink active={route.page !== "now"} href={room ? roomHref(room) : "#"} label="Game" />
+        <TabLink active={route.page === "room"} href={room ? roomHref(room) : "#"} label="Game" />
         <TabLink active={route.page === "now"} href="#now" label="Now playing" />
       </div>
     </nav>
@@ -53,7 +63,7 @@ export default function App() {
     <>
       {host && (
         <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pt-4">
-          <Tabs route={route} room={host.room} />
+          {route.page === "home" ? <span /> : <Tabs route={route} room={host.room} />}
           <AccountBar host={host} />
         </header>
       )}

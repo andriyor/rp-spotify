@@ -70,7 +70,7 @@ export function HomePage() {
         <Title>Listen closer, play together</Title>
         <p className="mt-2 text-zinc-400">
           {host
-            ? `Logged in as ${host.name}. Everything plays on your Spotify.`
+            ? "Everything plays on your Spotify. Listen closely, or start a game for friends."
             : "A Spotify companion for hearing what a song is about, and a guessing game for friends."}
         </p>
       </div>
