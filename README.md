@@ -295,6 +295,11 @@ for private use with your own account; don't run it publicly or for a business.
 - [x] Multiple rooms: separate games, each with its own players, playlist and speaker, joined by a room link.
 - [x] Log in with Spotify for hosts, so a room plays on its host's account and devices.
 - [ ] Let the host remove a player, or hand the room's settings to another host.
+- [ ] Idea: a remote mode for players in different places. Everyone logs in and the server plays the same song on
+  each player's own speaker. Open problems: each player's Spotify app shows the title (honor system only), every
+  player needs Premium and a place in the dashboard's user list, out-loud judging needs typed answers checked
+  automatically instead, and each player's timer has to start when their own playback does. Until then, a voice
+  call sharing the host's audio does the job with the room link as it is.
 
 ### Now playing
 
