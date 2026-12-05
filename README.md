@@ -115,6 +115,37 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
   Spotify app).
 
+## Technical decisions
+
+- **One Spotify account, on the server.** The backend (FastAPI and spotipy) logs in once and plays on that
+  account's Connect devices; players only need a browser. The frontend is React, Vite and Tailwind, served by the
+  backend in Docker.
+- **State in memory.** One game, one process: nothing to set up, at the cost of losing the game on restart.
+- **Polling, shared on the server.** Pages ask every 3.5 seconds; the server keeps Spotify's answer for 2 seconds
+  behind a lock and drops it after any control, so the tab stays far below Spotify's rate limit however many pages
+  are open. Between polls the page counts the position forward itself. Pushing updates (SSE) would be faster but is
+  more code than the delay is worth so far.
+- **No spoilers.** While a round is on, the Now playing routes answer `423` (now-playing answers `hidden`), so
+  the tab can't be used to cheat.
+- **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
+  LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
+  and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
+  optional).
+- **Exact matches only.** Genius results count only if artist and title match, MusicBrainz only on an exact name
+  with a high score, LRCLIB only within 2 seconds of the track's length, so a cover or a namesake never shows
+  someone else's facts. Missing data is better than wrong data.
+- **Fuzzy line matching.** Genius notes are tied to lyric fragments, which rarely match LRCLIB's lines exactly;
+  they're matched word by word (`difflib`, 80% similar) and retried without bracketed ad-libs. Only reviewed
+  (accepted or verified) Genius notes are shown.
+- **Caches that don't hide outages.** Results are cached in memory (100 songs, 500 artists and genres), including
+  "not found", but a network error is never cached, so the next look-up retries. MusicBrainz is called at most once
+  a second with the User-Agent it requires, and retried when it answers 503.
+- **YouTube without the YouTube API.** The video id comes from Genius's media list, so there's no key or quota;
+  the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
+- **No icon dependency.** The Genius, MusicBrainz and YouTube marks are copied from Simple Icons (CC0) into
+  `brandIcons.ts`; LRCLIB's is drawn as text like its favicon.
+- **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
+
 ## Similar apps
 
 ### Open source
