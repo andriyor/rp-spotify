@@ -60,14 +60,13 @@ const credit = (c: LyricsData["credits"][number]) => ({
 });
 
 // Credits, samples and covers, and the Genius description: what's behind the song.
-export function SongInfo({ data, title }: { data: LyricsData; title: string }) {
+export function SongInfo({ data }: { data: LyricsData }) {
   const rows = [
     ...data.credits.filter((c) => MAIN_CREDITS.includes(c.label)).map(credit),
-    ...(data.released?.date ? [{ label: "First released", value: <>{data.released.date}</> }] : []),
     ...data.relations.map((r) => ({ label: r.type, value: <Related songs={r.songs} /> })),
   ];
   const more = data.credits.filter((c) => !MAIN_CREDITS.includes(c.label)).map(credit);
-  if (rows.length === 0 && more.length === 0 && !data.description) {
+  if (rows.length === 0 && more.length === 0 && !data.description && !data.released?.date) {
     return null;
   }
   return (
@@ -75,7 +74,14 @@ export function SongInfo({ data, title }: { data: LyricsData; title: string }) {
       aria-label="About the song"
       className="flex flex-col gap-3 rounded-2xl border-l-2 border-emerald-400/60 bg-white/5 p-4 text-sm ring-1 ring-white/10"
     >
-      <InfoHeading icon={Music} label="Song" title={title} tone="emerald" />
+      {/* The player above already names the song; the heading says what the card is and when it first came out. */}
+      <InfoHeading
+        icon={Music}
+        label="Song"
+        title="Credits and story"
+        subtitle={data.released?.date ? `First released ${data.released.date}` : undefined}
+        tone="emerald"
+      />
       {rows.length > 0 && <Rows rows={rows} />}
       {more.length > 0 && (
         <details>
@@ -89,7 +95,9 @@ export function SongInfo({ data, title }: { data: LyricsData; title: string }) {
       )}
       {data.description && (
         <details>
-          <summary className="cursor-pointer font-semibold text-zinc-300">About the song</summary>
+          <summary className="cursor-pointer font-semibold text-zinc-300">
+            The story behind it
+          </summary>
           <p className="mt-2 leading-relaxed whitespace-pre-line text-zinc-400">
             {data.description}
           </p>

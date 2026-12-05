@@ -44,9 +44,9 @@ export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
         icon={a.type === "Person" || !a.type ? MicVocal : Users}
         label={kind(a.type)}
         title={a.name}
+        subtitle={facts.join(" · ") || undefined}
         tone="fuchsia"
       />
-      {facts.length > 0 && <p className="text-zinc-400">{facts.join(" · ")}</p>}
       {(current.length > 0 || past.length > 0) && (
         <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5">
           {current.length > 0 && (

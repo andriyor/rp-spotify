@@ -124,7 +124,6 @@ export function NowPlayingPage() {
           key={track.id}
           data={{ ...lyrics.data, released }}
           artist={shownArtist}
-          title={track.name}
           search={`${track.artists[0] ?? ""} ${track.name}`}
           positionMs={position}
           onSeek={seek}
@@ -138,14 +137,12 @@ export function NowPlayingPage() {
 function SongLyrics({
   data,
   artist,
-  title,
   search,
   positionMs,
   onSeek,
 }: {
   data: LyricsData;
   artist: ArtistInfo | null;
-  title: string;
   // What to look for on YouTube when Genius knows no playable video.
   search: string;
   positionMs: number;
@@ -159,7 +156,7 @@ function SongLyrics({
       onSeek={onSeek}
       before={
         <>
-          <SongInfo data={data} title={title} />
+          <SongInfo data={data} />
           {artist && <ArtistCard artist={artist} />}
         </>
       }

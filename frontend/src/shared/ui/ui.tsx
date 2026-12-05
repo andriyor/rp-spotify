@@ -119,11 +119,13 @@ export function InfoHeading({
   icon: Icon,
   label,
   title,
+  subtitle,
   tone,
 }: {
   icon: LucideIcon;
   label: string;
   title: string;
+  subtitle?: string;
   tone: "emerald" | "fuchsia";
 }) {
   const tile =
@@ -139,6 +141,7 @@ export function InfoHeading({
       <div className="min-w-0">
         <p className={`text-[11px] font-semibold tracking-wider uppercase ${text}`}>{label}</p>
         <h2 className="truncate text-base font-semibold text-zinc-100">{title}</h2>
+        {subtitle && <p className="text-zinc-400">{subtitle}</p>}
       </div>
     </div>
   );
