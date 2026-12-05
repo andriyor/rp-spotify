@@ -20,6 +20,12 @@ MIN_INTERVAL_S = 1.0
 TIMEOUT = 8
 CACHE_SIZE = 500
 TOP = 3
+
+
+def distinct_genres(genres: list[str]) -> list[str]:
+    """Drop a broad genre that a narrower one already names: "rock" beside "progressive rock". Whole words only, so
+    "electronic" stays beside "electronica"."""
+    return [g for g in genres if not any(other.casefold().endswith(f" {g.casefold()}") for other in genres)]
 TRIES = 3
 
 
@@ -29,7 +35,7 @@ class MusicBrainz:
         self.sleep, self.clock = sleep, clock
         self.lock = threading.Lock()
         self.last_call = -MIN_INTERVAL_S
-        self.cache = Cache("artist", CACHE_SIZE, store)
+        self.cache = Cache("artist-v2", CACHE_SIZE, store)  # v2: broad genres dropped
 
     def _get(self, path: str, **params) -> dict:
         for attempt in range(TRIES):
@@ -64,7 +70,7 @@ class MusicBrainz:
                 ranked = sorted(a.get("genres", []), key=lambda g: -g.get("count", 0))
                 life = a.get("life-span") or {}
                 info = {
-                    "genres": [g["name"] for g in ranked[:TOP]],
+                    "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),  # not refilled: fewer, shorter chips
                     "type": a.get("type"),  # "Group", "Person", ...
                     "area": (a.get("area") or {}).get("name"),
                     "begin_area": (a.get("begin-area") or {}).get("name"),

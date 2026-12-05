@@ -1,6 +1,6 @@
 import requests
 
-from app.genres import MusicBrainz
+from app.genres import MusicBrainz, distinct_genres
 
 
 class Resp:
@@ -126,3 +126,11 @@ def test_a_busy_answer_is_retried():
     g, slept = make(http)
     assert g.artist("Zero 7")["genres"] == ["downtempo"]
     assert slept == [1.0, 1.0]  # the retry and the follow-up lookup each wait a second
+
+
+def test_broad_genre_is_dropped_beside_a_narrower_one():
+    assert distinct_genres(["progressive rock", "psychedelic rock", "rock"]) == ["progressive rock", "psychedelic rock"]
+    assert distinct_genres(["Pop", "synth-pop", "dance pop"]) == ["synth-pop", "dance pop"]
+    # Whole words only.
+    assert distinct_genres(["downtempo", "electronic", "electronica"]) == ["downtempo", "electronic", "electronica"]
+    assert distinct_genres([]) == []
