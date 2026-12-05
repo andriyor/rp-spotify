@@ -4,7 +4,7 @@ import type { ArtistInfo } from "../../entities/artist/model";
 import { useArtist } from "../../entities/artist/queries";
 import type { LyricsData, NowPlayingState } from "../../entities/song/model";
 import { NOW_PLAYING_KEY, useLyrics, useNowPlaying } from "../../entities/song/queries";
-import { api, ApiError, type Body } from "../../shared/api/client";
+import { api, type Body } from "../../shared/api/client";
 import { SourceLink } from "../../shared/ui/SourceLink";
 import { YouTubeVideo } from "../../shared/ui/YouTubeVideo";
 import { ErrorBox } from "../../shared/ui/ui";
@@ -22,7 +22,6 @@ export function NowPlayingPage() {
   const nowPlaying = useNowPlaying();
   const np = nowPlaying.data ?? null;
   const receivedAt = nowPlaying.dataUpdatedAt;
-  const loggedOut = nowPlaying.error instanceof ApiError && nowPlaying.error.status === 503;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), TICK_MS);
@@ -67,7 +66,7 @@ export function NowPlayingPage() {
     );
   // A failed tap shows until the next poll, like a failed poll does.
   const actionError = action.error && action.submittedAt >= receivedAt ? action.error.message : "";
-  const error = (!loggedOut && nowPlaying.error?.message) || actionError;
+  const error = nowPlaying.error?.message || actionError;
 
   async function seek(ms: number) {
     // Show the new position straight away; Spotify can report the old one for a moment.
@@ -87,19 +86,6 @@ export function NowPlayingPage() {
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
-      {loggedOut && (
-        <ErrorBox
-          message={
-            <>
-              The server isn’t logged in to Spotify.{" "}
-              <a href="/api/login" className="underline">
-                Log in
-              </a>{" "}
-              (only works from 127.0.0.1).
-            </>
-          }
-        />
-      )}
       {error && <ErrorBox message={error} />}
 
       {np && (

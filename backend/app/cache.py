@@ -33,6 +33,11 @@ class Store:
             self.db.execute("REPLACE INTO cache VALUES (?, ?, ?, ?)", (kind, key, json.dumps(value), self.clock()))
             self.db.commit()
 
+    def delete(self, kind: str, key: str) -> None:
+        with self.lock:
+            self.db.execute("DELETE FROM cache WHERE kind = ? AND key = ?", (kind, key))
+            self.db.commit()
+
 
 class Cache:
     """The last `size` answers in memory, backed by the store when there is one."""

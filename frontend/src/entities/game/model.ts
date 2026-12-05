@@ -21,7 +21,8 @@ export type GameState = {
   joined: boolean;
   players: Array<Player>;
   config: { step_seconds: number; max_points: number; round_seconds: number };
-  spotify_ready: boolean;
+  // This browser is logged in as the room's host: only they change the playlist and speaker.
+  is_host: boolean;
 };
 
 // Mirrors claim_points in backend/game.py: title or artist alone is worth half, rounded up.

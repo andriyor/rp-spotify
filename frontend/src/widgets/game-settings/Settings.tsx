@@ -9,7 +9,7 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
   async function setPlaylist(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    if (await act("/api/playlist", { url: String(new FormData(form).get("url")) })) {
+    if (await act("playlist", { url: String(new FormData(form).get("url")) })) {
       form.reset();
     }
   }
@@ -27,7 +27,7 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
           <DevicePicker
             current={s.device}
             busy={busy}
-            onSelect={(device_id) => act("/api/device", { device_id })}
+            onSelect={(device_id) => act("device", { device_id })}
           />
           <form onSubmit={setPlaylist} className="flex flex-col gap-2">
             <label htmlFor="url" className="text-sm text-zinc-400">
@@ -42,7 +42,7 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
             <Button
               variant="ghost"
               className="text-rose-300"
-              onClick={() => window.confirm("Reset everyone’s score to 0?") && act("/api/new-game")}
+              onClick={() => window.confirm("Reset everyone’s score to 0?") && act("new-game")}
               disabled={busy}
             >
               New game

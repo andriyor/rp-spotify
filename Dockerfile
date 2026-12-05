@@ -16,6 +16,6 @@ RUN uv sync --frozen --no-dev --no-install-project
 # The whole package, so a new module is never left out of the image.
 COPY backend/app ./app
 COPY --from=frontend /app/dist ./static
-ENV PATH="/app/.venv/bin:$PATH" TOKEN_PATH=/data/.spotify_token CACHE_PATH=/data/cache.db
+ENV PATH="/app/.venv/bin:$PATH" TOKEN_DIR=/data/tokens CACHE_PATH=/data/cache.db
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

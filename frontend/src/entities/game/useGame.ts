@@ -3,14 +3,17 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Body } from "../../shared/api/client";
 import type { GameState } from "./model";
 
-const ID_KEY = "playerId";
 const NAME_KEY = "playerName";
 const POLL_MS = 1000;
 
-export type Act = (path: string, body?: Body) => Promise<boolean>;
+// A room action such as "next" or "buzz"; the player id is added.
+export type Act = (action: string, body?: Body) => Promise<boolean>;
 
-// Shared game state polled from the server, plus this device's player identity and actions.
-export function useGame() {
+// One room's game state polled from the server, plus this device's player in it and its actions.
+export function useGame(code: string) {
+  const room = `/api/rooms/${encodeURIComponent(code)}`;
+  // Each room has its own player id; the name is reused to join the next room quickly.
+  const ID_KEY = `playerId:${code}`;
   const [playerId, setPlayerId] = useState(() => localStorage.getItem(ID_KEY));
   const queryClient = useQueryClient();
   const [joinError, setJoinError] = useState("");
@@ -22,7 +25,7 @@ export function useGame() {
     const name = localStorage.getItem(NAME_KEY);
     if (name) {
       try {
-        const { player_id } = await api<{ player_id: string }>("/api/join", { name });
+        const { player_id } = await api<{ player_id: string }>(`${room}/join`, { name });
         localStorage.setItem(ID_KEY, player_id);
         setPlayerId(player_id);
         return;
@@ -31,13 +34,13 @@ export function useGame() {
       }
     }
     setPlayerId(null);
-  }, []);
+  }, [room, ID_KEY]);
 
   const game = useQuery({
-    queryKey: ["game", playerId],
+    queryKey: ["game", code, playerId],
     queryFn: async () => {
       const state = await api<GameState>(
-        `/api/state?player_id=${encodeURIComponent(playerId ?? "")}`,
+        `${room}/state?player_id=${encodeURIComponent(playerId ?? "")}`,
       );
       const me = state.players.find((p) => p.you);
       if (me) {
@@ -47,7 +50,9 @@ export function useGame() {
       }
       return state;
     },
-    refetchInterval: POLL_MS,
+    // A dead link stays dead: stop asking.
+    refetchInterval: (q) =>
+      q.state.error instanceof ApiError && q.state.error.status === 404 ? false : POLL_MS,
     // Keep showing the game while a new player id loads its first state.
     placeholderData: keepPreviousData,
   });
@@ -63,8 +68,8 @@ export function useGame() {
   }, [playing]);
 
   const action = useMutation({
-    mutationFn: ({ path, body }: { path: string; body: Body }) =>
-      api(path, { player_id: playerId, ...body }),
+    mutationFn: ({ name, body }: { name: string; body: Body }) =>
+      api(`${room}/${name}`, { player_id: playerId, ...body }),
     onError: (error_) => {
       if (error_ instanceof ApiError && error_.status === 401) {
         void forget();
@@ -72,8 +77,8 @@ export function useGame() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["game"] }),
   });
-  const act: Act = (path, body = {}) =>
-    action.mutateAsync({ path, body }).then(
+  const act: Act = (name, body = {}) =>
+    action.mutateAsync({ name, body }).then(
       () => true,
       () => false,
     );
@@ -86,7 +91,7 @@ export function useGame() {
   async function join(name: string) {
     setJoinError("");
     try {
-      const { player_id } = await api<{ player_id: string }>("/api/join", { name });
+      const { player_id } = await api<{ player_id: string }>(`${room}/join`, { name });
       localStorage.setItem(ID_KEY, player_id);
       localStorage.setItem(NAME_KEY, name.trim());
       setPlayerId(player_id);
@@ -104,8 +109,12 @@ export function useGame() {
         )
       : (state?.elapsed ?? 0);
 
+  // The host made a new room (or the server restarted): this link is dead.
+  const ended = game.error instanceof ApiError && game.error.status === 404;
+
   return {
     playerId,
+    ended,
     state,
     elapsed,
     error: joinError || actionError,

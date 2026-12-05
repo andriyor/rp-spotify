@@ -42,7 +42,7 @@ function Idle({ state: s, busy, act }: Props) {
         {s.playlist ? "Ready when you are." : "Add a playlist in the settings below to start."}
       </p>
       {s.playlist && (
-        <Button onClick={() => act("/api/next")} disabled={busy} className="py-4 text-lg">
+        <Button onClick={() => act("next")} disabled={busy} className="py-4 text-lg">
           {busy ? "Starting…" : "Play a song"}
         </Button>
       )}
@@ -73,7 +73,7 @@ function Playing({ state: s, elapsed, busy, act }: Props & { elapsed: number }) 
                 key={claim}
                 variant="buzz"
                 className="flex flex-col items-center gap-0.5 py-5 text-lg"
-                onClick={() => act("/api/buzz", { claim })}
+                onClick={() => act("buzz", { claim })}
                 disabled={busy || points === 0}
               >
                 {label}
@@ -83,7 +83,7 @@ function Playing({ state: s, elapsed, busy, act }: Props & { elapsed: number }) 
               </Button>
             ))}
           </div>
-          <Button variant="ghost" onClick={() => act("/api/pass")} disabled={busy || points === 0}>
+          <Button variant="ghost" onClick={() => act("pass")} disabled={busy || points === 0}>
             I don’t know
           </Button>
         </div>
@@ -122,7 +122,7 @@ function Buzzed({ state: s, busy, act }: Props) {
           <Button
             variant="good"
             className="py-4 text-lg"
-            onClick={() => act("/api/judge", { correct: true })}
+            onClick={() => act("judge", { correct: true })}
             disabled={busy}
           >
             Correct
@@ -130,7 +130,7 @@ function Buzzed({ state: s, busy, act }: Props) {
           <Button
             variant="bad"
             className="py-4 text-lg"
-            onClick={() => act("/api/judge", { correct: false })}
+            onClick={() => act("judge", { correct: false })}
             disabled={busy}
           >
             Wrong
@@ -146,7 +146,7 @@ function Revealed({ state: s, busy, act }: Props) {
     <>
       <ResultBanner state={s} />
       {s.track && <TrackCard track={s.track} large />}
-      <Button onClick={() => act("/api/next")} disabled={busy} className="py-4 text-lg">
+      <Button onClick={() => act("next")} disabled={busy} className="py-4 text-lg">
         {busy ? "Starting…" : "Next song"}
       </Button>
     </>

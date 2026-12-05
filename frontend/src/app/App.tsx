@@ -1,42 +1,63 @@
 import { useEffect, useState } from "react";
+import { roomHref, useMe } from "../entities/host/queries";
 import { GamePage } from "../pages/game/GamePage";
+import { HomePage } from "../pages/home/HomePage";
 import { NowPlayingPage } from "../pages/now-playing/NowPlayingPage";
 
-type Tab = "game" | "now";
-const tabFromHash = (): Tab => (location.hash === "#now" ? "now" : "game");
+// #/r/<code>: a room (anyone with the link); #now: the host's Now playing; anything else: home.
+type Route = { page: "home" } | { page: "now" } | { page: "room"; code: string };
 
-function Tabs({ tab }: { tab: Tab }) {
-  const item = (t: Tab, href: string, label: string) => (
+function routeFromHash(): Route {
+  if (location.hash === "#now") {
+    return { page: "now" };
+  }
+  const room = /^#\/r\/([\w-]+)$/.exec(location.hash);
+  return room ? { page: "room", code: room[1] } : { page: "home" };
+}
+
+function TabLink({ active, href, label }: { active: boolean; href: string; label: string }) {
+  return (
     <a
       href={href}
-      aria-current={tab === t ? "page" : undefined}
-      className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === t ? "bg-white/15 text-white" : "text-zinc-400 hover:text-zinc-200"}`}
+      aria-current={active ? "page" : undefined}
+      className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${active ? "bg-white/15 text-white" : "text-zinc-400 hover:text-zinc-200"}`}
     >
       {label}
     </a>
   );
+}
+
+function Tabs({ route, room }: { route: Route; room: string | null }) {
   return (
     <nav className="flex justify-center pt-4">
       <div className="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10">
-        {item("game", "#", "Game")}
-        {item("now", "#now", "Now playing")}
+        <TabLink active={route.page !== "now"} href={room ? roomHref(room) : "#"} label="Game" />
+        <TabLink active={route.page === "now"} href="#now" label="Now playing" />
       </div>
     </nav>
   );
 }
 
 export default function App() {
-  const [tab, setTab] = useState(tabFromHash);
+  const [route, setRoute] = useState(routeFromHash);
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash());
+    const onHash = () => setRoute(routeFromHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  // Only a logged-in host gets the tabs and Now playing; guests see their room alone.
+  const host = useMe().data ?? null;
 
   return (
     <>
-      <Tabs tab={tab} />
-      {tab === "now" ? <NowPlayingPage /> : <GamePage />}
+      {host && <Tabs route={route} room={host.room} />}
+      {route.page === "room" ? (
+        <GamePage key={route.code} code={route.code} />
+      ) : route.page === "now" && host ? (
+        <NowPlayingPage />
+      ) : (
+        <HomePage />
+      )}
     </>
   );
 }

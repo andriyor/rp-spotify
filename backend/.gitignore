@@ -3,3 +3,4 @@
 .spotify_token
 __pycache__/
 .cache.db
+.tokens/

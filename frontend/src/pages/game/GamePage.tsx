@@ -1,13 +1,24 @@
 import { useGame } from "../../entities/game/useGame";
 import { JoinScreen } from "../../features/join-game/JoinScreen";
-import { ErrorBox } from "../../shared/ui/ui";
+import { ShareRoom } from "../../features/share-room/ShareRoom";
+import { Card, ErrorBox } from "../../shared/ui/ui";
 import { Settings } from "../../widgets/game-settings/Settings";
 import { Header } from "../../widgets/header/Header";
 import { Round } from "../../widgets/round/Round";
 import { Scoreboard } from "../../widgets/scoreboard/Scoreboard";
 
-export function GamePage() {
-  const { playerId, state: s, elapsed, error, busy, act, join, savedName } = useGame();
+export function GamePage({ code }: { code: string }) {
+  const { playerId, ended, state: s, elapsed, error, busy, act, join, savedName } = useGame(code);
+
+  if (ended) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5">
+        <Card className="text-center text-zinc-300">
+          This room has ended. Ask the host for the new link.
+        </Card>
+      </main>
+    );
+  }
 
   if (!s) {
     return (
@@ -25,19 +36,7 @@ export function GamePage() {
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-6">
       <Header state={s} />
 
-      {!s.spotify_ready && (
-        <ErrorBox
-          message={
-            <>
-              The server isn’t logged in to Spotify.{" "}
-              <a href="/api/login" className="underline">
-                Log in
-              </a>{" "}
-              (only works from 127.0.0.1).
-            </>
-          }
-        />
-      )}
+      {s.is_host && <ShareRoom code={code} />}
 
       <Round state={s} elapsed={elapsed} busy={busy} act={act} />
 
@@ -45,7 +44,7 @@ export function GamePage() {
 
       <Scoreboard players={s.players} />
 
-      {(s.phase === "idle" || s.phase === "revealed") && (
+      {s.is_host && (s.phase === "idle" || s.phase === "revealed") && (
         <Settings state={s} busy={busy} act={act} />
       )}
 
