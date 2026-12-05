@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
 import { useArtist } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
@@ -57,6 +57,29 @@ export function NowPlayingPage() {
   const error = nowPlaying.error?.message || actionError;
 
   const seek = (ms: number) => act("/api/seek", { position_ms: Math.max(0, Math.round(ms)) });
+
+  // Space plays and pauses, like in a music app, unless the key belongs to a field or button that has focus.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const target = e.target as HTMLElement;
+    if (
+      e.code !== "Space" ||
+      e.repeat ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      target.closest("input, textarea, select, button, a, summary, [contenteditable]")
+    ) {
+      return;
+    }
+    e.preventDefault(); // instead of scrolling the page
+    if (shown && !action.isPending) {
+      void act("/api/player/play-pause");
+    }
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Spotify reports the position at poll time; count forward from there so lyrics move smoothly.
   const position = shown
