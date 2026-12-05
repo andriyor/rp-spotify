@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
+from cache import Store
 from game import Claim, Game, GameError
 from genres import GenreInfo, MusicBrainz
 from lyrics import Lyrics
@@ -27,9 +28,11 @@ auth = SpotifyOAuth(
 sp = spotipy.Spotify(auth_manager=auth)
 music = SpotifyMusic(sp)
 game = Game(music)
-lyrics = Lyrics(os.getenv("GENIUS_TOKEN"))
-musicbrainz = MusicBrainz()
-genre_info = GenreInfo()
+# Looked-up lyrics, artists and genres, kept across restarts (next to the Spotify token in Docker).
+store = Store(os.getenv("CACHE_PATH", ".cache.db"))
+lyrics = Lyrics(os.getenv("GENIUS_TOKEN"), store=store)
+musicbrainz = MusicBrainz(store=store)
+genre_info = GenreInfo(store=store)
 
 app = FastAPI()
 

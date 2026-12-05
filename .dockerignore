@@ -4,3 +4,4 @@
 **/__pycache__
 **/.env
 **/.spotify_token
+**/.cache.db

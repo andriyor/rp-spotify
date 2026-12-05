@@ -1,8 +1,8 @@
 import type { FormEvent } from 'react'
-import type { GameState } from '../api'
-import type { Act } from '../useGame'
-import { DevicePicker } from './DevicePicker'
-import { Button, Card, Input } from './ui'
+import type { GameState } from '../../entities/game/model'
+import type { Act } from '../../entities/game/useGame'
+import { DevicePicker } from '../../features/pick-device/DevicePicker'
+import { Button, Card, Input } from '../../shared/ui/ui'
 
 // Between rounds: speaker, playlist and new game, in a card that opens itself when no playlist is set.
 export function Settings({ state: s, busy, act }: { state: GameState; busy: boolean; act: Act }) {

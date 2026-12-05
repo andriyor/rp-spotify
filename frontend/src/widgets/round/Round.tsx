@@ -1,8 +1,8 @@
-import { CLAIM_TEXT, claimPoints, pointsAt, type Claim, type GameState } from '../api'
-import type { Act } from '../useGame'
+import { TrackCard } from '../../entities/game/TrackCard'
+import { CLAIM_TEXT, claimPoints, pointsAt, type Claim, type GameState } from '../../entities/game/model'
+import type { Act } from '../../entities/game/useGame'
 import { Countdown } from './Countdown'
-import { TrackCard } from './TrackCard'
-import { Avatar, Button, Card } from './ui'
+import { Avatar, Button, Card } from '../../shared/ui/ui'
 
 const CLAIMS: [Claim, string][] = [
   ['title', 'Title'],

@@ -1,0 +1,79 @@
+import { type ReactNode, useState } from 'react'
+import type { LyricsData } from '../../entities/song/model'
+
+const SHOWN_RELATED = 3
+
+function Related({ songs }: { songs: LyricsData['relations'][number]['songs'] }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? songs : songs.slice(0, SHOWN_RELATED)
+  return (
+    <>
+      {shown.map((s, i) => (
+        <span key={`${i}-${s.title}`}>
+          {i > 0 && ', '}
+          {s.url ? (
+            <a href={s.url} target="_blank" rel="noreferrer" className="underline decoration-zinc-600 underline-offset-2 hover:text-white">
+              {s.title}
+            </a>
+          ) : (
+            s.title
+          )}
+        </span>
+      ))}
+      {!all && songs.length > SHOWN_RELATED && (
+        <button type="button" onClick={() => setAll(true)} className="ml-1 text-zinc-500 underline">
+          +{songs.length - SHOWN_RELATED} more
+        </button>
+      )}
+    </>
+  )
+}
+
+type Row = { label: string; value: ReactNode }
+
+function Rows({ rows }: { rows: Row[] }) {
+  return (
+    <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5">
+      {rows.map((r, i) => (
+        <div key={`${i}-${r.label}`} className="contents">
+          <dt className="text-zinc-500">{r.label}</dt>
+          <dd className="text-zinc-200">{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+// Always shown; the rest of the credits (players, engineers) fold away so a big studio song doesn't fill the page.
+const MAIN_CREDITS = ['Written by', 'Produced by']
+
+// Credits, samples and covers, and the Genius description: what's behind the song.
+export function SongInfo({ data }: { data: LyricsData }) {
+  const credit = (c: LyricsData['credits'][number]) => ({ label: c.label, value: <>{c.names.join(', ')}</> })
+  const rows = [
+    ...data.credits.filter((c) => MAIN_CREDITS.includes(c.label)).map(credit),
+    ...(data.released?.date ? [{ label: 'First released', value: <>{data.released.date}</> }] : []),
+    ...data.relations.map((r) => ({ label: r.type, value: <Related songs={r.songs} /> })),
+  ]
+  const more = data.credits.filter((c) => !MAIN_CREDITS.includes(c.label)).map(credit)
+  if (rows.length === 0 && more.length === 0 && !data.description) return null
+  return (
+    <section aria-label="About the song" className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10">
+      {rows.length > 0 && <Rows rows={rows} />}
+      {more.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-semibold text-zinc-300">All credits ({more.length} more)</summary>
+          <div className="mt-2">
+            <Rows rows={more} />
+          </div>
+        </details>
+      )}
+      {data.description && (
+        <details>
+          <summary className="cursor-pointer font-semibold text-zinc-300">About the song</summary>
+          <p className="mt-2 leading-relaxed whitespace-pre-line text-zinc-400">{data.description}</p>
+        </details>
+      )}
+    </section>
+  )
+}

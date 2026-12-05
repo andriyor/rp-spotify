@@ -79,7 +79,7 @@ def test_network_errors_are_not_cached():
     http = FakeHttp([], fail=True)
     g, _ = make(http)
     assert g.artist("Zero 7") is None
-    assert g.cache == {}
+    assert g.cache.memory == {}
 
 
 from genres import GenreInfo  # noqa: E402
