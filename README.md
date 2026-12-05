@@ -9,6 +9,15 @@ Two things in one web app, both on your own Spotify:
 
 Hosts log in with Spotify; players only need the room link. Here it runs at https://spotify.oreh.uk.
 
+## The goal of Now playing
+
+Meaningful listening, not discovery. Spotify's own app is built to keep you moving to the next thing: home feeds,
+recommendations, autoplay, podcasts and promotions around every song. Now playing does the opposite. It stays on the
+one song you're hearing and shows what helps you understand it (the lyrics as they're sung, what the lines mean, who
+wrote and played it, where it came from) and nothing else. You pick what to play, from your own playlists and
+albums; it doesn't suggest what to play next. New features for the tab are judged by that: do they help you hear
+this song better, or are they one more thing to look at?
+
 ## Hosts and players
 
 - **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
@@ -41,8 +50,9 @@ is open, and their Spotify app shows the song title, so a speaker keeps the answ
 Rooms and games live in memory, so restarting the container ends every room: hosts stay logged in, but create a new
 room and share the new link.
 
-**Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek, and
-moving playback to another Connect device. When playback has been paused long enough for Spotify to drop it, the
+**Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek,
+moving playback to another Connect device, and starting a song from the host's playlists or saved albums (the
+library button beside the speaker's; it opens on the last playlist or album picked, with the song playing marked). When playback has been paused long enough for Spotify to drop it, the
 last song stays on screen and play resumes it. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. While the host's room has a round on,
 the tab hides the song so it can't give the answer away. Open it directly at `#now`.
