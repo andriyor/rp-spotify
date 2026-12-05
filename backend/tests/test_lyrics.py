@@ -93,6 +93,7 @@ def song(title="Slow Tide", artist="Mara Vale", id_=7):
 
 def routes(hits):
     return {
+        "/oembed": FakeResponse({}),
         "/api/get": FakeResponse({"id": 42, "syncedLyrics": "[00:01.00]I wrote your name across the water\n[00:04.00]Other line"}),
         "/search": FakeResponse({"response": {"hits": hits}}),
         "/referents": FakeResponse(
@@ -226,3 +227,10 @@ def test_youtube_id_only_from_a_well_formed_link():
     assert YOUTUBE_ID.search("http://www.youtube.com/watch?feature=x&v=ZIka1GZXZUc").group(1) == "ZIka1GZXZUc"
     assert YOUTUBE_ID.search('https://www.youtube.com/watch?v=ZIka1GZXZUc"><script>').group(1) == "ZIka1GZXZUc"
     assert YOUTUBE_ID.search("https://www.youtube.com/watch?v=short") is None
+
+
+def test_unplayable_video_is_dropped():
+    r = routes([song()])
+    r["/oembed"] = FakeResponse({}, 401)  # embedding turned off by the uploader
+    out = Lyrics("token", FakeHttp(r)).get("t1", ["Mara Vale"], "Slow Tide", "Album", 200000)
+    assert out["youtube_id"] is None and out["genius_url"] == "https://genius.com/song"

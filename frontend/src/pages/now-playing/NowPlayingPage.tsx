@@ -123,6 +123,7 @@ export function NowPlayingPage() {
           key={track.id}
           data={{ ...lyrics.data, released }}
           artist={shownArtist}
+          search={`${track.artists[0] ?? ""} ${track.name}`}
           positionMs={position}
           onSeek={seek}
         />
@@ -135,11 +136,14 @@ export function NowPlayingPage() {
 function SongLyrics({
   data,
   artist,
+  search,
   positionMs,
   onSeek,
 }: {
   data: LyricsData;
   artist: ArtistInfo | null;
+  // What to look for on YouTube when Genius knows no playable video.
+  search: string;
   positionMs: number;
   onSeek: (ms: number) => void;
 }) {
@@ -158,23 +162,27 @@ function SongLyrics({
       after={
         <>
           {video && <YouTubeVideo id={video} />}
-          {(data.genius_url || data.lrclib_url || video) && (
-            <div className="flex flex-wrap gap-4">
-              {data.genius_url && (
-                <SourceLink href={data.genius_url} source="genius" label="This song on Genius" />
-              )}
-              {data.lrclib_url && (
-                <SourceLink href={data.lrclib_url} source="lrclib" label="Lyrics on LRCLIB" />
-              )}
-              {video && (
-                <SourceLink
-                  href={`https://www.youtube.com/watch?v=${video}`}
-                  source="youtube"
-                  label="Video on YouTube"
-                />
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-4">
+            {data.genius_url && (
+              <SourceLink href={data.genius_url} source="genius" label="This song on Genius" />
+            )}
+            {data.lrclib_url && (
+              <SourceLink href={data.lrclib_url} source="lrclib" label="Lyrics on LRCLIB" />
+            )}
+            {video ? (
+              <SourceLink
+                href={`https://www.youtube.com/watch?v=${video}`}
+                source="youtube"
+                label="Video on YouTube"
+              />
+            ) : (
+              <SourceLink
+                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`}
+                source="youtube"
+                label="Search on YouTube"
+              />
+            )}
+          </div>
         </>
       }
     />

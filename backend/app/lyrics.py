@@ -265,6 +265,10 @@ class Lyrics:
             for r in song.get("song_relationships") or []
             if r.get("songs") and r.get("relationship_type") not in HIDDEN_RELATIONS
         ]
+        video = next(
+            (m.group(1) for x in song.get("media") or [] if x.get("provider") == "youtube" and (m := YOUTUBE_ID.search(x.get("url") or ""))),
+            None,
+        )
         return {
             "description": text if text not in ("", "?") else None,
             "credits": [{"label": label, "names": n} for label, n in credits if label and n],
@@ -273,8 +277,18 @@ class Lyrics:
             if song.get("release_date")
             else None,
             "relations": relations,
-            "youtube_id": next(
-                (m.group(1) for x in song.get("media") or [] if x.get("provider") == "youtube" and (m := YOUTUBE_ID.search(x.get("url") or ""))),
-                None,
-            ),
+            "youtube_id": video if video and self._embeddable(video) else None,
         }
+
+    def _embeddable(self, video_id: str) -> bool:
+        """YouTube's oEmbed answers 4xx for a removed, private or not-embeddable video, so the page can search instead."""
+        try:
+            r = self.http.get(
+                "https://www.youtube.com/oembed",
+                params={"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"},
+                headers=HEADERS,
+                timeout=TIMEOUT,
+            )
+        except requests.RequestException:
+            return True  # an outage isn't proof the video is gone; results are cached for weeks
+        return not 400 <= r.status_code < 500
