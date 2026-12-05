@@ -22,7 +22,7 @@ export function JoinScreen({
         <HeroIcon icon={Headphones} />
         <Title />
         <p className="mt-2 text-zinc-400">
-          Guess the song before everyone else. Join from your phone to play.
+          Guess the song before everyone else. Join from any phone or computer.
         </p>
       </div>
       <Card>

@@ -5,7 +5,7 @@ Two things in one web app, both on your own Spotify:
 - **Now playing**: follow whatever your Spotify plays, with synced lyrics, what the lines mean, credits, the artist,
   the original release and the video, for listening closely to a song.
 - **A guessing game** for a room of friends: songs play on any Spotify Connect device (a speaker, a computer, or
-  librespot on a Raspberry Pi), and everyone buzzes in from their phone.
+  librespot on a Raspberry Pi), and everyone buzzes in from any phone or computer.
 
 Hosts log in with Spotify; players only need the room link. Here it runs at https://spotify.oreh.uk.
 

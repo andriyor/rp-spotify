@@ -104,7 +104,7 @@ export function HomePage() {
       <Section
         icon={Gamepad2}
         title="Guessing game"
-        text="Songs from a playlist play on your speaker; friends buzz in from their phones. Players don’t need Spotify, just the room link."
+        text="Songs from a playlist play on your speaker; friends buzz in from any phone or computer. Players don’t need Spotify, just the room link."
       >
         {host &&
           (room ? (
