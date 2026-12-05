@@ -133,7 +133,8 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
 - Now playing asks for the position every 3.5 seconds (and once when the song should end) and counts forward in
   between. The server asks Spotify at most every 2 seconds however many pages are open, so a pause or skip from
-  another app can take a few seconds to show; the tab's own controls show at once. The first look-up of a song takes a few seconds
+  another app can take a few seconds to show; the tab's own controls show at once (a seek moves the position
+  straight away and waits a second before asking Spotify again, since Spotify reports the old position for a moment). The first look-up of a song takes a few seconds
   (Genius is the slow part); results are saved in a SQLite file (`/data/cache.db` in
   Docker, `backend/.cache.db` locally, or `CACHE_PATH`), so restarts and deploys keep them, and looked up again after
   30 days, since Genius notes and credits grow over time. Delete the file to start fresh. Lyrics are
@@ -189,8 +190,12 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   colours but not its logo, so the site isn't taken for an official Spotify app.
 - **TanStack Query for server data.** Polling (every second for the game, 3.5 seconds for Now playing, paused in a
   background tab), retrying MusicBrainz, and keeping each song's lyrics, artist and genre look-ups for the session
-  are its options rather than hand-written timers and flags. Counting the position forward and the song-end check
-  stay custom.
+  are its options rather than hand-written timers and flags. A seek is an optimistic update: cancel the poll in
+  flight, set the new position, put the old answer back if Spotify refuses. Counting the position forward and the
+  song-end check stay custom.
+- **Phones first.** On a narrow screen Now playing puts larger controls under the slider and adds a mini player at
+  the bottom (song, progress, play/pause) instead of a sticky card over the lyrics; the page uses the whole iPhone
+  screen (`viewport-fit=cover`) with safe-area padding.
 - **Frontend in Feature-Sliced layers.** `frontend/src` is split by layer, and each layer only imports from
   the ones below it, file by file (no `index.ts` barrels, which add files and slow Vite's dev reloads):
   - `app/`: entry point, hash routes (home, `#/r/<code>`, `#now`) and the host's header.
@@ -232,7 +237,8 @@ Known shortcuts, roughly worst first:
 - **Retry logic is ad hoc.** The page retries the artist look-up 3 times every 5 seconds; the backend retries
   MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
 - **Not checked by hand:** a full room with a guest on another device, the song-end check (one extra poll when the
-  song should finish), band members and samples on screen for more songs, and the layout on narrow phones.
+  song should finish), band members and samples on screen for more songs, the phone layout on a real iPhone (safe
+  areas, a live round) rather than a narrow desktop window, and a real seek with the optimistic position.
 - **Icons are pinned copies** of Simple Icons 16.39.0; if a brand changes its mark, `brandIcons.ts` must be
   updated by hand.
 
@@ -312,7 +318,7 @@ for private use with your own account; don't run it publicly or for a business.
 - [x] Keep looked-up lyrics, artists and genres in `/data` so restarts and deploys don't make every song slow again.
 - [ ] Push updates to open pages instead of each page polling every 3.5 seconds, so a change made in another
   Spotify app shows at once.
-- [ ] A full-screen lyrics view for a TV or tablet, and a check of the layout on narrow phones.
+- [ ] A full-screen lyrics view for a TV or tablet.
 
 Understanding the music, best value first. 1–3 are already in the Genius song data the tab fetches:
 
