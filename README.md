@@ -214,8 +214,26 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `explain-genre`, `play-original`.
   - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
     queries).
-  - `shared/`: the API client and UI pieces (`Button`, `Card`, `IconTile`, `FoldCard`, `LongText`, `SourceLink`,
-    `YouTubeVideo`).
+  - `shared/`: the API client, `useStoredState` (state kept in the browser: folded cards, lyrics offset, Lines /
+    Words) and UI pieces (`Button`, `Card`, `IconTile`, `FoldCard`, `LongText`, `SourceLink`, `YouTubeVideo`).
+- **Backend in FastAPI's own layout.** `main.py` only builds the app; services are created once in its `lifespan`
+  and kept on `app.state`, so importing the app opens no database:
+  - `routers/`: `auth`, `rooms`, `now_playing`, one `APIRouter` each.
+  - `dependencies.py`: what routes ask for, as typed `Annotated` aliases: the services, `CurrentHost`,
+    `HostBetweenRounds` (423 during a round), `RoomDep`, `OwnRoom` (403 for anyone but the host).
+  - `services/`: the domain and its sources: `game`, `hosts`, `music` (Spotify), `lyrics` (LRCLIB and Genius),
+    `artists` (MusicBrainz and Wikipedia), `cache`, `text`.
+  - `errors.py` (`AppError`, an error with its HTTP status, raised from anywhere), `schemas.py` (request bodies),
+    `config.py` (settings from the environment).
+- **Few dependencies, on purpose.** Libraries were weighed against the code they'd replace and left out when the
+  saving was small:
+  - `diskcache` instead of `cache.py`: unmaintained (last release 2023), pickles values, and keeps a folder in
+    its own format, so switching would empty the cache and log every host out once.
+  - `musicbrainzngs` instead of the MusicBrainz client: it returns its own XML-derived shapes, so the genre and
+    member parsing would be rewritten to save about 25 lines.
+  - `requests-cache`: it caches raw responses, while the app caches processed answers (lyrics with matched notes)
+    and keeps sessions in the same store.
+  - `pydantic-settings`: four environment values don't need it.
 - **A domain for the login.** Spotify allows plain-http redirects only to `127.0.0.1`; the Cloudflare tunnel gives
   the Pi an https address, so hosts log in from any device.
 
