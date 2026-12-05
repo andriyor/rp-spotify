@@ -139,8 +139,9 @@ export function HomePage() {
           >
             Log in with Spotify
           </a>
-          <p className="text-center text-xs text-zinc-500">
-            For Now playing and hosting a game. Only Spotify accounts added to this app can log in.
+          <p className="text-center text-xs text-zinc-400">
+            For Now playing and hosting a game. Login is by invitation: the app’s owner adds your
+            Spotify account first. Joining a game with a link needs no login.
           </p>
         </div>
       )}
