@@ -133,8 +133,8 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
 - Now playing asks for the position every 3.5 seconds (and once when the song should end) and counts forward in
   between. The server asks Spotify at most every 2 seconds however many pages are open, so a pause or skip from
-  another app can take a few seconds to show; the tab's own controls show at once (a seek moves the position
-  straight away and waits a second before asking Spotify again, since Spotify reports the old position for a moment). The first look-up of a song takes a few seconds
+  another app can take a few seconds to show; the tab's own controls show at once (play/pause, skip and seek
+  change the screen straight away and ask Spotify again a second later, since Spotify reports the old state for a moment). The first look-up of a song takes a few seconds
   (Genius is the slow part); results are saved in a SQLite file (`/data/cache.db` in
   Docker, `backend/.cache.db` locally, or `CACHE_PATH`), so restarts and deploys keep them, and looked up again after
   30 days, since Genius notes and credits grow over time. Delete the file to start fresh. Lyrics are
@@ -190,8 +190,10 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   colours but not its logo, so the site isn't taken for an official Spotify app.
 - **TanStack Query for server data.** Polling (every second for the game, 3.5 seconds for Now playing, paused in a
   background tab), retrying MusicBrainz, and keeping each song's lyrics, artist and genre look-ups for the session
-  are its options rather than hand-written timers and flags. A seek is an optimistic update: cancel the poll in
-  flight, set the new position, put the old answer back if Spotify refuses. Counting the position forward and the
+  are its options rather than hand-written timers and flags. Every control is an optimistic update
+  (`usePlayerControl` in `entities/song`): cancel the poll in flight, show the expected state (paused, the new
+  position, a skip from 0:00 until the next song is known), put the old answer back if Spotify refuses, and refresh
+  once a second after the last tap. Counting the position forward and the
   song-end check stay custom.
 - **Phones first.** On a narrow screen Now playing puts larger controls under the slider and adds a mini player at
   the bottom (song, progress, play/pause) instead of a sticky card over the lyrics; the page uses the whole iPhone
@@ -205,7 +207,8 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `explain-genre`, `play-original`.
   - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
     queries).
-  - `shared/`: the API client and UI pieces (`Button`, `Card`, `SourceLink`, `YouTubeVideo`).
+  - `shared/`: the API client and UI pieces (`Button`, `Card`, `IconTile`, `InfoHeading`, `SourceLink`,
+    `YouTubeVideo`).
 - **A domain for the login.** Spotify allows plain-http redirects only to `127.0.0.1`; the Cloudflare tunnel gives
   the Pi an https address, so hosts log in from any device.
 
@@ -222,6 +225,9 @@ Known shortcuts, roughly worst first:
 - **A Spotify 429 could stall the tab.** spotipy retries a rate-limited call itself and sleeps for `Retry-After`,
   while the now-playing cache holds its lock, so every page's poll would wait behind it. Untested; failing fast and
   showing the last answer would be better.
+- **Stale state right after a control.** A poll landing just after a tap can still get Spotify's old state, flip the
+  screen back for a moment, and fill the server's 2-second cache with it. Better: the server caches the expected state
+  after a control and returns it from the control endpoint, which would also replace the client's 1-second wait.
 - **MusicBrainz calls are serialized under one lock, including the HTTP request.** That keeps the one-per-second
   rule simple, but a slow or retried request (up to 3 tries, 8 seconds each) holds up every other artist look-up.
 - **Genre descriptions are found by name.** Wikidata's first hit whose description mentions genre, music or style
@@ -238,7 +244,7 @@ Known shortcuts, roughly worst first:
   MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
 - **Not checked by hand:** a full room with a guest on another device, the song-end check (one extra poll when the
   song should finish), band members and samples on screen for more songs, the phone layout on a real iPhone (safe
-  areas, a live round) rather than a narrow desktop window, and a real seek with the optimistic position.
+  areas, a live round) rather than a narrow desktop window, and real controls with the optimistic state.
 - **Icons are pinned copies** of Simple Icons 16.39.0; if a brand changes its mark, `brandIcons.ts` must be
   updated by hand.
 
