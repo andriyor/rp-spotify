@@ -162,6 +162,11 @@ function AboutArtist({ artist: a }: { artist: ArtistInfo }) {
           )}
         </details>
       )}
+      {a.musicbrainz_url && (
+        <a href={a.musicbrainz_url} target="_blank" rel="noreferrer" className="text-xs text-zinc-500 underline">
+          On MusicBrainz
+        </a>
+      )}
     </section>
   )
 }

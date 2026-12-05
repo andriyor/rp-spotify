@@ -100,4 +100,5 @@ export type ArtistInfo = {
   members?: { name: string; begin: string | null; end: string | null; ended: boolean }[]
   bio?: string
   genius_artist_url?: string | null
+  musicbrainz_url?: string
 }

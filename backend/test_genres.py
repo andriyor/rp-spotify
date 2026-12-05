@@ -58,6 +58,7 @@ def test_artist_facts_and_members():
     a = info.artist("Zero 7")
     assert (a["type"], a["area"], a["begin_area"], a["begin"], a["ended"]) == ("Group", "United Kingdom", "London", "1997", False)
     assert a["members"] == [{"name": "Henry Binns", "begin": "1997", "end": None, "ended": False}]
+    assert a["musicbrainz_url"] == "https://musicbrainz.org/artist/z7"
 
 
 def test_only_an_exact_name_match_counts():

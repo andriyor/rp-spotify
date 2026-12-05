@@ -72,6 +72,7 @@ class MusicBrainz:
                     "begin": life.get("begin"),
                     "end": life.get("end"),
                     "ended": bool(life.get("ended")),
+                    "musicbrainz_url": f"https://musicbrainz.org/artist/{match['id']}",
                     "members": [
                         {"name": r["artist"]["name"], "begin": r.get("begin"), "end": r.get("end"), "ended": bool(r.get("ended"))}
                         for r in a.get("relations", [])
