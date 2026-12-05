@@ -4,6 +4,7 @@ import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
 import { GenrePanel, GenrePills } from "../../features/explain-genre/GenreInfo";
 import { useGenreInfo } from "../../features/explain-genre/useGenreInfo";
+import { LibraryButton } from "../../features/pick-from-library/LibraryPicker";
 import { PlayOriginal } from "../../features/play-original/PlayOriginal";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { Button, Card } from "../../shared/ui/ui";
@@ -214,16 +215,22 @@ export function PlayerBar({
               />
             </div>
             {controls("size-12")}
+            <div className="justify-self-end">
+              {track && <LibraryButton busy={busy} onAct={onAct} />}
+            </div>
           </div>
         )}
 
         {shown && (
-          <div className="hidden sm:block">
-            <DevicePicker
-              current={shown.device}
-              busy={busy}
-              onSelect={(deviceId) => onAct("/api/transfer", { device_id: deviceId })}
-            />
+          <div className="hidden items-start gap-2 sm:flex">
+            <div className="min-w-0 flex-1">
+              <DevicePicker
+                current={shown.device}
+                busy={busy}
+                onSelect={(deviceId) => onAct("/api/transfer", { device_id: deviceId })}
+              />
+            </div>
+            {track && <LibraryButton busy={busy} onAct={onAct} />}
           </div>
         )}
       </Card>
