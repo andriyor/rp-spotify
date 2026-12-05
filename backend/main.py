@@ -1,15 +1,19 @@
 import os
 import re
+from typing import Literal
 
+import requests
 import spotipy
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from spotipy.oauth2 import CacheFileHandler, SpotifyOAuth
 
 from game import Claim, Game, GameError
+from genres import GenreInfo, MusicBrainz
+from lyrics import Lyrics
 from music import SpotifyMusic
 
 load_dotenv()
@@ -21,10 +25,15 @@ auth = SpotifyOAuth(
     scope=SCOPE, cache_handler=CacheFileHandler(os.getenv("TOKEN_PATH", ".spotify_token")), open_browser=False
 )
 sp = spotipy.Spotify(auth_manager=auth)
-game = Game(SpotifyMusic(sp))
+music = SpotifyMusic(sp)
+game = Game(music)
+lyrics = Lyrics(os.getenv("GENIUS_TOKEN"))
+musicbrainz = MusicBrainz()
+genre_info = GenreInfo()
 
 app = FastAPI()
 
+TRACK_ID_RE = re.compile(r"^[A-Za-z0-9]{22}$")
 PLAYLIST_RE = re.compile(
     r"^(?:spotify:playlist:|https?://open\.spotify\.com/(?:intl-[\w-]+/)?playlist/)([A-Za-z0-9]{22})(?:[/?#].*)?$"
 )
@@ -44,6 +53,11 @@ def require_spotify():
         raise HTTPException(503, "The server isn't logged in to Spotify")
 
 
+def require_no_round():
+    if game.round_active():
+        raise HTTPException(423, "A round is in progress. Lyrics come back after the answer.")
+
+
 @app.exception_handler(GameError)
 def game_error(_: Request, e: GameError):
     return JSONResponse({"detail": e.detail}, status_code=e.status)
@@ -55,7 +69,9 @@ def login():
 
 
 @app.get("/api/callback")
-def callback(code: str):
+def callback(code: str | None = None, error: str | None = None):
+    if not code:  # Spotify sends ?error=... when the login is refused or fails on its side
+        raise HTTPException(400, f"Spotify login failed: {error or 'no code returned'}. Try /api/login again.")
     auth.get_access_token(code, as_dict=False, check_cache=False)
     return RedirectResponse("/")
 
@@ -82,6 +98,14 @@ class BuzzRequest(PlayerRequest):
 
 class JudgeRequest(PlayerRequest):
     correct: bool
+
+
+class TransferRequest(BaseModel):
+    device_id: str
+
+
+class SeekRequest(BaseModel):
+    position_ms: int = Field(ge=0)
 
 
 @app.get("/api/state")
@@ -145,6 +169,81 @@ def pass_round(req: PlayerRequest):
 @app.post("/api/judge")
 def judge(req: JudgeRequest):
     game.judge(req.player_id, req.correct)
+    return {"ok": True}
+
+
+# The "Now playing" tab. Hidden while a round runs, so it can't give the answer away.
+
+
+@app.get("/api/now-playing")
+def now_playing():
+    require_spotify()
+    if game.round_active():
+        return {"hidden": True}
+    return {"hidden": False, **music.now_playing()}
+
+
+@app.get("/api/lyrics")
+def get_lyrics(track_id: str):
+    if not TRACK_ID_RE.match(track_id):
+        raise HTTPException(400, "Not a Spotify track id")
+    require_spotify()
+    require_no_round()
+    if (hit := lyrics.cached(track_id)) is not None:
+        return hit
+    t = music.track(track_id)
+    return lyrics.get(track_id, t["artists"], t["name"], t["album"], t["duration_ms"])
+
+
+@app.get("/api/artist")
+def get_artist(name: str = Query(min_length=1, max_length=200)):
+    """Genres, where from, active years and members (MusicBrainz), and a bio (Genius)."""
+    require_no_round()  # facts about the artist narrow down the answer
+    facts = musicbrainz.artist(name)
+    if facts is None:
+        raise HTTPException(502, "MusicBrainz didn't answer, try again")
+    try:
+        bio = lyrics.artist_bio(name)
+    except (requests.RequestException, KeyError, ValueError):
+        bio = None  # the facts are still worth showing
+    return {"name": name, **facts, **(bio or {})}
+
+
+@app.get("/api/genre")
+def describe_genre(name: str = Query(min_length=1, max_length=100)):
+    try:
+        info = genre_info.describe(name)
+    except (requests.RequestException, KeyError, ValueError):
+        raise HTTPException(502, "Wikipedia didn't answer, try again") from None
+    if info is None:
+        raise HTTPException(404, f"No Wikipedia article found for {name}")
+    return info
+
+
+@app.post("/api/player/{action}")
+def player(action: Literal["play-pause", "next", "previous"]):
+    require_spotify()
+    require_no_round()
+    if action == "play-pause":
+        music.play_pause()
+    else:
+        music.skip(forward=action == "next")
+    return {"ok": True}
+
+
+@app.post("/api/seek")
+def seek(req: SeekRequest):
+    require_spotify()
+    require_no_round()
+    music.seek(req.position_ms)
+    return {"ok": True}
+
+
+@app.post("/api/transfer")
+def transfer(req: TransferRequest):
+    require_spotify()
+    require_no_round()
+    music.transfer(req.device_id)
     return {"ok": True}
 
 

@@ -1,7 +1,8 @@
 # spotify-guess
 
 Local multiplayer music guessing game. Songs play on any Spotify Connect device (a speaker, a computer, or
-librespot on a Raspberry Pi), and everyone plays from their phone. Here it runs at http://raspberrypi:8765.
+librespot on a Raspberry Pi), and everyone plays from their phone. A second tab, **Now playing**, is a small
+Spotify remote with synced lyrics and Genius explanations. Here it runs at http://raspberrypi:8765.
 
 ## How to play
 
@@ -23,11 +24,36 @@ recently); if none is, Play asks you to pick a speaker. Phones and computers onl
 is open, and their Spotify app shows the song title, so a speaker keeps the answer hidden.
 Game state lives in memory, so restarting the container also starts over, and players have to join again.
 
+**Now playing** (the second tab) follows whatever the Spotify account plays, on any device: play/pause, skip, and
+moving playback to another Connect device. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
+Genius token, the Genius explanations of each line next to it as the line plays. During a round the tab hides the
+song so it can't give the answer away. Open it directly at `#now` (http://raspberrypi:8765/#now).
+
+Around the lyrics it explains the song, each piece from an open source:
+
+- **Genres**: the artist's top three from [MusicBrainz](https://musicbrainz.org) (Spotify no longer gives genres to
+  apps like this one). Tap one for a short description from Wikipedia.
+- **The song** (Genius): writers and producers, the first release date when it's earlier than the edition playing,
+  what it samples or covers and who sampled or covered it, and the Genius description. Players, engineers and other
+  credits fold under **All credits**.
+- **The artist**: where they're from, active years and band members (MusicBrainz), and a bio (Genius).
+- **The video**: the YouTube video Genius lists for the song, under the lyrics. It doesn't play by itself, and starts
+  muted, since Spotify plays the sound.
+- Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, and the artist on Genius and MusicBrainz.
+
+Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
+plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are
+shown, and only when the Genius song has the same title and artist, so a cover's notes don't show up. Notes that
+don't match a line, such as ones about a whole "[Intro]", are listed under **More notes** below the lyrics.
+
 ## Setup
 
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
-   `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium.
+   `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium. If login comes back with
+   `error=server_error`, the redirect URI you're using is most likely missing from the app's list.
 2. `cp backend/.env.example backend/.env` and fill in the client ID and secret.
+3. Optional: for Genius explanations in the Now playing tab, create a client at https://genius.com/api-clients
+   and put its client access token in `GENIUS_TOKEN`. Without it the tab shows lyrics only.
 
 ## Run
 
@@ -38,13 +64,21 @@ cd frontend && pnpm install && pnpm dev   # http://127.0.0.1:5173
 
 Open http://127.0.0.1:5173 (not `localhost`), log in, paste a playlist link.
 
+Checks:
+
+```sh
+cd backend && uv run pytest
+cd frontend && pnpm exec tsc -b && pnpm lint
+```
+
 ## Deploy (on the Pi)
 
 The Pi runs the game as the `spotify-guess` service in the `raspbery` compose stack of
 [andriyor/environment](https://github.com/andriyor/environment/tree/master/raspbery) (`stacks/apps.yml`).
 That repo's README section "spotify-guess" covers the one-time setup. Docker builds the image straight
 from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/spotify-guess/.env`,
-and the Spotify token is in `spotify-guess/data` next to it.
+and the Spotify token is in `spotify-guess/data` next to it. For Genius explanations, add `GENIUS_TOKEN=...` to
+that `.env` and run the update command below.
 
 To update after pushing to `main`, run this on the Pi from `~/apps/environment/raspbery`:
 
@@ -73,8 +107,71 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
+- Now playing asks for the position every 3.5 seconds (and once when the song should end) and counts forward in
+  between. The server asks Spotify at most every 2 seconds however many pages are open, so a pause or skip from
+  another app can take a few seconds to show; the tab's own controls show at once. The first look-up of a song takes a few seconds
+  (Genius is the slow part); results are kept in memory for the last 100 songs and lost on restart. Lyrics are
+  matched to the Spotify track by artist, title, album and length (within 2 seconds).
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
   Spotify app).
+
+## Technical decisions
+
+- **One Spotify account, on the server.** The backend (FastAPI and spotipy) logs in once and plays on that
+  account's Connect devices; players only need a browser. The frontend is React, Vite and Tailwind, served by the
+  backend in Docker.
+- **State in memory.** One game, one process: nothing to set up, at the cost of losing the game on restart.
+- **Polling, shared on the server.** Pages ask every 3.5 seconds; the server keeps Spotify's answer for 2 seconds
+  behind a lock and drops it after any control, so the tab stays far below Spotify's rate limit however many pages
+  are open. Between polls the page counts the position forward itself. Pushing updates (SSE) would be faster but is
+  more code than the delay is worth so far.
+- **No spoilers.** While a round is on, the Now playing routes answer `423` (now-playing answers `hidden`), so
+  the tab can't be used to cheat.
+- **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
+  LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
+  and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
+  optional).
+- **Exact matches only.** Genius results count only if artist and title match, MusicBrainz only on an exact name
+  with a high score, LRCLIB only within 2 seconds of the track's length, so a cover or a namesake never shows
+  someone else's facts. Missing data is better than wrong data.
+- **Fuzzy line matching.** Genius notes are tied to lyric fragments, which rarely match LRCLIB's lines exactly;
+  they're matched word by word (`difflib`, 80% similar) and retried without bracketed ad-libs. Only reviewed
+  (accepted or verified) Genius notes are shown.
+- **Caches that don't hide outages.** Results are cached in memory (100 songs, 500 artists and genres), including
+  "not found", but a network error is never cached, so the next look-up retries. MusicBrainz is called at most once
+  a second with the User-Agent it requires, and retried when it answers 503.
+- **YouTube without the YouTube API.** The video id comes from Genius's media list, so there's no key or quota;
+  the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
+- **No icon dependency.** The Genius, MusicBrainz and YouTube marks are copied from Simple Icons (CC0) into
+  `brandIcons.ts`; LRCLIB's is drawn as text like its favicon.
+- **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
+
+## Tech debt
+
+Known shortcuts, roughly worst first:
+
+- **A Spotify 429 could stall the tab.** spotipy retries a rate-limited call itself and sleeps for `Retry-After`,
+  while the now-playing cache holds its lock, so every page's poll would wait behind it. Untested; failing fast and
+  showing the last answer would be better.
+- **MusicBrainz calls are serialized under one lock, including the HTTP request.** That keeps the one-per-second
+  rule simple, but a slow or retried request (up to 3 tries, 8 seconds each) holds up every other artist look-up.
+- **Genre descriptions are found by name.** Wikidata's first hit whose description mentions genre, music or style
+  wins, so an ambiguous genre name can show the wrong article. There's no rate limit or retry on Wikidata and
+  Wikipedia calls.
+- **Facts are per artist, first artist only.** Genres and artist info come from the track's first artist, so a
+  feature or a side project shows the main artist's genres, not the song's.
+- **Everything lives in memory.** Game, caches and looked-up songs go on restart (see TODO for keeping them in
+  `/data`).
+- **The video doesn't follow Spotify.** Once started it runs on its own; pausing, skipping or seeking in the app
+  doesn't reach it.
+- **The frontend has no tests,** only type checks and lint. `Lyrics.tsx` and `NowPlaying.tsx` are each about 350
+  lines and hold several components (song info, artist box, video, source links) that could be split out.
+- **Retry logic is ad hoc.** The page retries the artist look-up 3 times every 5 seconds; the backend retries
+  MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
+- **Not checked by hand:** the song-end check (one extra poll when the song should finish), band members and
+  samples on screen for more songs, and the layout on narrow phones.
+- **Icons are pinned copies** of Simple Icons 16.39.0; if a brand changes its mark, `brandIcons.ts` must be
+  updated by hand.
 
 ## Similar apps
 
@@ -123,6 +220,8 @@ for private use with your own account; don't run it publicly or for a business.
 
 ## TODO
 
+### Game
+
 - [ ] Drop players who closed the page (heartbeat), so "Everyone gave up" doesn't wait for them and they
   leave the scoreboard.
 - [ ] Decide whether the buzzer should see the song while others judge (now hidden from the buzzer unless
@@ -133,3 +232,36 @@ for private use with your own account; don't run it publicly or for a business.
 - [ ] Log in with Spotify for other people, so a room can play on its host's account and devices instead of
   the server's. Each host needs Premium, and while the Spotify app is in development mode it only accepts
   users added by hand in the developer dashboard.
+
+### Now playing
+
+- [x] Seek: tap a lyric line or the progress bar to jump there.
+- [ ] Volume, shuffle and repeat controls, and a view of the queue.
+- [ ] Start something from the tab (search, or pick one of your playlists) instead of only following what plays.
+- [ ] A timing offset per song, for LRCLIB lyrics that run early or late.
+- [ ] Word-by-word highlighting where LRCLIB has enhanced (per-word) timings.
+- [ ] A fallback when LRCLIB has no lyrics: Genius's API has no lyrics text, so this needs another source.
+- [ ] Keep looked-up lyrics in `/data` so restarts and deploys don't make every song slow again.
+- [ ] Push updates to open pages instead of each page polling every 3.5 seconds, so a change made in another
+  Spotify app shows at once.
+- [ ] A full-screen lyrics view for a TV or tablet, and a check of the layout on narrow phones.
+
+Understanding the music, best value first. 1–3 are already in the Genius song data the tab fetches:
+
+- [x] Credits: writers, producers and, for some songs, instruments or mix engineer (Genius `writer_artists`,
+  `producer_artists`, `custom_performances`).
+- [x] The original release date (Genius `release_date`), instead of the year of the edition Spotify plays (a
+  remaster or reissue shows its own year).
+- [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
+  `song_relationships`), each linking to that song.
+- [x] What each genre means: a short description when you tap a genre pill (Wikidata finds the genre by name,
+  its English Wikipedia article gives the summary).
+- [x] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).
+- [x] The music video (YouTube, from the Genius song's media list).
+- [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
+  AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
+- [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
+  nor Genius's API has section labels).
+- [ ] Translations for songs not in English, and explanations for lines Genius has none for (needs an AI model
+  and its API cost).
+- [ ] Your own notes on a song or a line, kept in `/data`.
