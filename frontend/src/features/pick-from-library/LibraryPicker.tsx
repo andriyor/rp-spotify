@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Library, Play } from "lucide-react";
-import { useState } from "react";
+import { AudioLines, ChevronLeft, Library, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Body } from "../../shared/api/client";
 import { clock } from "../../shared/lib/clock";
+import { useStoredState } from "../../shared/lib/useStoredState";
 import { Button, ErrorBox } from "../../shared/ui/ui";
 
 type Collection = { uri: string; name: string; image: string | null; by: string | null };
@@ -70,12 +71,14 @@ function Tracks({
   onAct,
   onBack,
   onPlayed,
+  currentTrackId,
 }: {
   collection: Collection;
   busy: boolean;
   onAct: (path: string, body?: Body) => Promise<boolean>;
   onBack: () => void;
   onPlayed: () => void;
+  currentTrackId: string | null;
 }) {
   const tracks = useQuery({
     queryKey: ["library-tracks", collection.uri],
@@ -85,6 +88,21 @@ function Tracks({
       ).then((d) => d.tracks),
     staleTime: LIBRARY_STALE_MS,
   });
+  const currentUri = currentTrackId && `spotify:track:${currentTrackId}`;
+  // Bring the playing song into view inside the scrolling list, once per song (not on every re-render).
+  const currentRow = useRef<HTMLButtonElement>(null);
+  const hasData = tracks.data !== undefined;
+  useEffect(() => {
+    const row = currentRow.current;
+    const list = row?.closest<HTMLElement>("[data-library-scroll]");
+    if (row && list) {
+      list.scrollTop =
+        row.getBoundingClientRect().top -
+        list.getBoundingClientRect().top +
+        list.scrollTop -
+        list.clientHeight / 2;
+    }
+  }, [hasData, currentUri]);
   const play = async (trackUri?: string) => {
     const ok = await onAct("/api/play-in-context", {
       context_uri: collection.uri,
@@ -129,46 +147,70 @@ function Tracks({
       {tracks.error && <ErrorBox message={tracks.error.message} />}
       {tracks.data && (
         <ol className="flex flex-col">
-          {tracks.data.map((t, i) => (
-            <li key={`${t.uri}-${i}`}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void play(t.uri)}
-                className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:opacity-50"
-              >
-                {(t.image ?? collection.image) ? (
-                  <img
-                    src={t.image ?? collection.image ?? undefined}
-                    alt=""
-                    className="size-10 shrink-0 rounded-lg object-cover"
-                  />
-                ) : (
-                  <span className="w-10 shrink-0 text-center text-xs text-zinc-400 tabular-nums">
-                    {i + 1}
+          {tracks.data.map((t, i) => {
+            const isCurrent = t.uri === currentUri;
+            return (
+              <li key={`${t.uri}-${i}`}>
+                <button
+                  type="button"
+                  ref={isCurrent ? currentRow : undefined}
+                  aria-current={isCurrent ? "true" : undefined}
+                  disabled={busy}
+                  onClick={() => void play(t.uri)}
+                  className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-white/5 disabled:opacity-50 ${isCurrent ? "bg-emerald-400/10 ring-1 ring-emerald-400/30" : ""}`}
+                >
+                  {(t.image ?? collection.image) ? (
+                    <img
+                      src={t.image ?? collection.image ?? undefined}
+                      alt=""
+                      className="size-10 shrink-0 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <span className="w-10 shrink-0 text-center text-xs text-zinc-400 tabular-nums">
+                      {i + 1}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block truncate font-medium ${isCurrent ? "text-emerald-300" : "text-zinc-100"}`}
+                    >
+                      {t.name}
+                    </span>
+                    <span className="block truncate text-xs text-zinc-400">{t.artists}</span>
                   </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-zinc-100">{t.name}</span>
-                  <span className="block truncate text-xs text-zinc-400">{t.artists}</span>
-                </span>
-                <span className="shrink-0 text-xs text-zinc-400 tabular-nums">
-                  {clock(t.duration_ms)}
-                </span>
-              </button>
-            </li>
-          ))}
+                  {isCurrent ? (
+                    <AudioLines className="size-4 shrink-0 text-emerald-300" aria-label="Playing" />
+                  ) : (
+                    <span className="shrink-0 text-xs text-zinc-400 tabular-nums">
+                      {clock(t.duration_ms)}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ol>
       )}
     </div>
   );
 }
 
-type Props = { busy: boolean; onAct: (path: string, body?: Body) => Promise<boolean> };
+type Props = {
+  busy: boolean;
+  onAct: (path: string, body?: Body) => Promise<boolean>;
+  // The song playing, highlighted in its playlist or album.
+  currentTrackId: string | null;
+};
 
 // The host's playlists and saved albums, then the songs of the one picked.
-function LibraryBrowser({ busy, onAct, onPlayed }: Props & { onPlayed: () => void }) {
-  const [picked, setPicked] = useState<Collection | null>(null);
+function LibraryBrowser({
+  busy,
+  onAct,
+  onPlayed,
+  currentTrackId,
+}: Props & { onPlayed: () => void }) {
+  // Kept in this browser, so the library opens again where it was left.
+  const [picked, setPicked] = useStoredState<Collection | null>("library-picked", null);
   const library = useQuery({
     queryKey: ["library"],
     queryFn: () => api<LibraryData>("/api/library"),
@@ -182,6 +224,7 @@ function LibraryBrowser({ busy, onAct, onPlayed }: Props & { onPlayed: () => voi
         onAct={onAct}
         onBack={() => setPicked(null)}
         onPlayed={onPlayed}
+        currentTrackId={currentTrackId}
       />
     );
   }
@@ -232,7 +275,10 @@ export function LibraryButton(props: Props) {
         <Library className="size-5" />
       </button>
       {open && (
-        <div className="absolute inset-x-3 top-full z-30 mt-2 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl bg-zinc-900 p-3 text-sm shadow-2xl ring-1 shadow-black/60 ring-white/10">
+        <div
+          data-library-scroll
+          className="absolute inset-x-3 top-full z-30 mt-2 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl bg-zinc-900 p-3 text-sm shadow-2xl ring-1 shadow-black/60 ring-white/10"
+        >
           <LibraryBrowser {...props} onPlayed={() => setOpen(false)} />
         </div>
       )}

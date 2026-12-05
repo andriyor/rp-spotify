@@ -115,7 +115,9 @@ export function NowPlayingPage() {
         />
       )}
 
-      {shown && !track && <LibraryInline busy={action.isPending} onAct={act} />}
+      {shown && !track && (
+        <LibraryInline busy={action.isPending} onAct={act} currentTrackId={null} />
+      )}
 
       {shown && track && lyrics.isPending && (
         <p className="text-center text-sm text-zinc-500">Looking up lyrics…</p>

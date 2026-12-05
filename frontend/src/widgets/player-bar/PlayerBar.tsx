@@ -212,7 +212,7 @@ export function PlayerBar({
             </div>
             {controls("size-12")}
             <div className="justify-self-end">
-              {track && <LibraryButton busy={busy} onAct={onAct} />}
+              {track && <LibraryButton busy={busy} onAct={onAct} currentTrackId={track.id} />}
             </div>
           </div>
         )}
@@ -226,7 +226,7 @@ export function PlayerBar({
                 onSelect={(deviceId) => onAct("/api/transfer", { device_id: deviceId })}
               />
             </div>
-            {track && <LibraryButton busy={busy} onAct={onAct} />}
+            {track && <LibraryButton busy={busy} onAct={onAct} currentTrackId={track.id} />}
           </div>
         )}
       </Card>
