@@ -1,7 +1,11 @@
-import type { Player } from '../../entities/game/model'
-import { Avatar, Card } from '../../shared/ui/ui'
+import type { Player } from "../../entities/game/model";
+import { Avatar, Card } from "../../shared/ui/ui";
 
-const MEDALS = ['bg-amber-400 text-amber-950', 'bg-zinc-300 text-zinc-900', 'bg-orange-700 text-orange-50']
+const MEDALS = [
+  "bg-amber-400 text-amber-950",
+  "bg-zinc-300 text-zinc-900",
+  "bg-orange-700 text-orange-50",
+];
 
 export function Scoreboard({ players }: { players: Array<Player> }) {
   return (
@@ -14,10 +18,10 @@ export function Scoreboard({ players }: { players: Array<Player> }) {
           {players.map((p, i) => (
             <li
               key={p.name}
-              className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${p.you ? 'bg-fuchsia-500/10 ring-1 ring-fuchsia-400/40' : 'bg-white/5'}`}
+              className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${p.you ? "bg-fuchsia-500/10 ring-1 ring-fuchsia-400/40" : "bg-white/5"}`}
             >
               <span
-                className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${MEDALS[i] ?? 'bg-white/10 text-zinc-300'}`}
+                className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${MEDALS[i] ?? "bg-white/10 text-zinc-300"}`}
               >
                 {i + 1}
               </span>
@@ -32,5 +36,5 @@ export function Scoreboard({ players }: { players: Array<Player> }) {
         </ol>
       )}
     </Card>
-  )
+  );
 }

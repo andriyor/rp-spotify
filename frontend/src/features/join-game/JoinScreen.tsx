@@ -1,18 +1,18 @@
-import type { FormEvent } from 'react'
-import { Button, Card, ErrorBox, Input, Title } from '../../shared/ui/ui'
+import type { FormEvent } from "react";
+import { Button, Card, ErrorBox, Input, Title } from "../../shared/ui/ui";
 
 export function JoinScreen({
   savedName,
   error,
   onJoin,
 }: {
-  savedName: string
-  error: string
-  onJoin: (name: string) => void
+  savedName: string;
+  error: string;
+  onJoin: (name: string) => void;
 }) {
   function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    onJoin(String(new FormData(e.currentTarget).get('name')))
+    e.preventDefault();
+    onJoin(String(new FormData(e.currentTarget).get("name")));
   }
 
   return (
@@ -22,7 +22,9 @@ export function JoinScreen({
           🎧
         </div>
         <Title />
-        <p className="mt-2 text-zinc-400">Guess the song before everyone else. Join from your phone to play.</p>
+        <p className="mt-2 text-zinc-400">
+          Guess the song before everyone else. Join from your phone to play.
+        </p>
       </div>
       <Card>
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -45,5 +47,5 @@ export function JoinScreen({
         {error && <ErrorBox message={error} />}
       </Card>
     </main>
-  )
+  );
 }

@@ -1,14 +1,14 @@
-import type { GameState } from '../../entities/game/model'
-import { Avatar, Title } from '../../shared/ui/ui'
+import type { GameState } from "../../entities/game/model";
+import { Avatar, Title } from "../../shared/ui/ui";
 
 export function Header({ state: s }: { state: GameState }) {
-  const me = s.players.find((p) => p.you)
+  const me = s.players.find((p) => p.you);
   return (
     <header className="flex items-center justify-between gap-3">
       <div className="min-w-0">
         <Title small />
         <p className="truncate text-sm text-zinc-400">
-          {s.playlist ?? 'No playlist yet'}
+          {s.playlist ?? "No playlist yet"}
           {s.round > 0 && ` · Round ${s.round}`}
         </p>
       </div>
@@ -20,5 +20,5 @@ export function Header({ state: s }: { state: GameState }) {
         </div>
       )}
     </header>
-  )
+  );
 }

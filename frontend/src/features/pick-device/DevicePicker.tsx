@@ -1,26 +1,26 @@
-import { useState } from 'react'
-import { api } from '../../shared/api/client'
-import { Button } from '../../shared/ui/ui'
-import type { CurrentDevice, Device } from './model'
+import { useState } from "react";
+import { api } from "../../shared/api/client";
+import { Button } from "../../shared/ui/ui";
+import type { CurrentDevice, Device } from "./model";
 
 export function DevicePicker({
   current,
   busy,
   onSelect,
 }: {
-  current: CurrentDevice
-  busy: boolean
-  onSelect: (deviceId: string) => Promise<boolean>
+  current: CurrentDevice;
+  busy: boolean;
+  onSelect: (deviceId: string) => Promise<boolean>;
 }) {
-  const [devices, setDevices] = useState<Array<Device> | null>(null)
-  const [error, setError] = useState('')
+  const [devices, setDevices] = useState<Array<Device> | null>(null);
+  const [error, setError] = useState("");
 
   async function load() {
-    setError('')
+    setError("");
     try {
-      setDevices((await api<{ devices: Array<Device> }>('/api/devices')).devices)
+      setDevices((await api<{ devices: Array<Device> }>("/api/devices")).devices);
     } catch (error_) {
-      setError((error_ as Error).message)
+      setError((error_ as Error).message);
     }
   }
 
@@ -29,7 +29,9 @@ export function DevicePicker({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm text-zinc-400">Speaker</h3>
-          <p className="speaker truncate font-semibold">{current?.name ?? 'The active Spotify device'}</p>
+          <p className="speaker truncate font-semibold">
+            {current?.name ?? "The active Spotify device"}
+          </p>
         </div>
         {devices === null && (
           <Button variant="ghost" className="shrink-0 py-2 text-sm" onClick={load}>
@@ -40,7 +42,9 @@ export function DevicePicker({
       {devices !== null && (
         <div className="devices flex flex-col gap-2">
           {devices.length === 0 && (
-            <p className="text-sm text-zinc-500">No devices found. Open Spotify on the device you want, then refresh.</p>
+            <p className="text-sm text-zinc-500">
+              No devices found. Open Spotify on the device you want, then refresh.
+            </p>
           )}
           {devices.map((d) => (
             <Button
@@ -49,14 +53,16 @@ export function DevicePicker({
               className="flex flex-col items-start gap-0.5 text-left"
               disabled={busy || d.is_restricted || d.id === current?.id}
               onClick={async () => {
-                if (await onSelect(d.id)) {setDevices(null)}
+                if (await onSelect(d.id)) {
+                  setDevices(null);
+                }
               }}
             >
               <span className="w-full truncate">{d.name}</span>
               <small className="text-xs font-normal text-zinc-400">
                 {d.type}
-                {d.is_restricted && ' · can’t be controlled'}
-                {d.id === current?.id && ' · current'}
+                {d.is_restricted && " · can’t be controlled"}
+                {d.id === current?.id && " · current"}
               </small>
             </Button>
           ))}
@@ -76,5 +82,5 @@ export function DevicePicker({
         </p>
       )}
     </div>
-  )
+  );
 }

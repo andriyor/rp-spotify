@@ -9,5 +9,5 @@ export function YouTubeVideo({ id }: { id: string }) {
       loading="lazy"
       className="aspect-video w-full rounded-2xl bg-black"
     />
-  )
+  );
 }

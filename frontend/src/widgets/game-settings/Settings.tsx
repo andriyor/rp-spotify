@@ -1,15 +1,17 @@
-import type { FormEvent } from 'react'
-import type { GameState } from '../../entities/game/model'
-import type { Act } from '../../entities/game/useGame'
-import { DevicePicker } from '../../features/pick-device/DevicePicker'
-import { Button, Card, Input } from '../../shared/ui/ui'
+import type { FormEvent } from "react";
+import type { GameState } from "../../entities/game/model";
+import type { Act } from "../../entities/game/useGame";
+import { DevicePicker } from "../../features/pick-device/DevicePicker";
+import { Button, Card, Input } from "../../shared/ui/ui";
 
 // Between rounds: speaker, playlist and new game, in a card that opens itself when no playlist is set.
 export function Settings({ state: s, busy, act }: { state: GameState; busy: boolean; act: Act }) {
   async function setPlaylist(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = e.currentTarget
-    if (await act('/api/playlist', { url: String(new FormData(form).get('url')) })) {form.reset()}
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (await act("/api/playlist", { url: String(new FormData(form).get("url")) })) {
+      form.reset();
+    }
   }
 
   return (
@@ -22,10 +24,14 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
           </span>
         </summary>
         <div className="flex flex-col gap-5 px-5 pb-5">
-          <DevicePicker current={s.device} busy={busy} onSelect={(device_id) => act('/api/device', { device_id })} />
+          <DevicePicker
+            current={s.device}
+            busy={busy}
+            onSelect={(device_id) => act("/api/device", { device_id })}
+          />
           <form onSubmit={setPlaylist} className="flex flex-col gap-2">
             <label htmlFor="url" className="text-sm text-zinc-400">
-              {s.playlist ? 'Change playlist' : 'Playlist link'}
+              {s.playlist ? "Change playlist" : "Playlist link"}
             </label>
             <Input id="url" name="url" placeholder="https://open.spotify.com/playlist/…" required />
             <Button type="submit" variant="ghost" disabled={busy}>
@@ -36,7 +42,7 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
             <Button
               variant="ghost"
               className="text-rose-300"
-              onClick={() => window.confirm('Reset everyone’s score to 0?') && act('/api/new-game')}
+              onClick={() => window.confirm("Reset everyone’s score to 0?") && act("/api/new-game")}
               disabled={busy}
             >
               New game
@@ -45,5 +51,5 @@ export function Settings({ state: s, busy, act }: { state: GameState; busy: bool
         </div>
       </details>
     </Card>
-  )
+  );
 }
