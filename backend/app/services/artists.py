@@ -9,8 +9,8 @@ from urllib.parse import quote
 
 import requests
 
-from app.cache import MISS, Cache, Store
-from app.lyrics import normalize
+from app.services.cache import MISS, Cache, Store
+from app.services.text import normalize
 
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 # MusicBrainz asks every client for at most one request per second and a User-Agent in exactly the form

@@ -1,6 +1,7 @@
 import pytest
 
-from app.game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, GameError, claim_points, points_at
+from app.errors import AppError
+from app.services.game import MAX_POINTS, ROUND_SECONDS, WRONG_PENALTY, Game, claim_points, points_at
 
 TRACK = {"name": "Song", "artists": "Band", "image": None, "uri": "spotify:track:1"}
 
@@ -51,7 +52,7 @@ def setup():
 
 
 def err(fn, status):
-    with pytest.raises(GameError) as e:
+    with pytest.raises(AppError) as e:
         fn()
     assert e.value.status == status
 

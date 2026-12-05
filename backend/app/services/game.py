@@ -7,6 +7,8 @@ import time
 import uuid
 from typing import Literal, Protocol
 
+from app.errors import AppError
+
 STEP_SECONDS = 5
 MAX_POINTS = 12
 ROUND_SECONDS = STEP_SECONDS * MAX_POINTS  # points reach 0 here, so the round times out
@@ -33,13 +35,6 @@ class Music(Protocol):
     def next_track(self) -> dict: ...
     def pause(self) -> None: ...
     def resume(self) -> None: ...
-
-
-class GameError(Exception):
-    def __init__(self, status: int, detail: str):
-        super().__init__(detail)
-        self.status = status
-        self.detail = detail
 
 
 class Game:
@@ -74,7 +69,7 @@ class Game:
 
     def _check_player(self, pid: str):
         if pid not in self.players:
-            raise GameError(401, "Join the game first")
+            raise AppError(401, "Join the game first")
 
     def _try(self, action):
         try:
@@ -85,7 +80,7 @@ class Game:
     def join(self, name: str) -> str:
         name = name.strip()
         if not 1 <= len(name) <= 20:
-            raise GameError(400, "Name must be 1-20 characters")
+            raise AppError(400, "Name must be 1-20 characters")
         with self.lock:
             for pid, p in self.players.items():
                 if p["name"].lower() == name.lower():
@@ -99,7 +94,7 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase in ("playing", "buzzed"):
-                raise GameError(409, "Wait for the round to finish")
+                raise AppError(409, "Wait for the round to finish")
             self.playlist = self.music.load(playlist_id)
             self.phase, self.track, self.result, self.buzzer = "idle", None, None, None
 
@@ -111,7 +106,7 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase in ("playing", "buzzed"):
-                raise GameError(409, "Wait for the round to finish")
+                raise AppError(409, "Wait for the round to finish")
             self.device = {"id": device_id, "name": self.music.select(device_id)}
 
     def new_game(self, pid: str):
@@ -120,7 +115,7 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase in ("playing", "buzzed"):
-                raise GameError(409, "Wait for the round to finish")
+                raise AppError(409, "Wait for the round to finish")
             for p in self.players.values():
                 p["score"] = 0
             self.round = 0
@@ -131,9 +126,9 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase in ("playing", "buzzed"):
-                raise GameError(409, "A round is already in progress")
+                raise AppError(409, "A round is already in progress")
             if not self.playlist:
-                raise GameError(409, "Set a playlist first")
+                raise AppError(409, "Set a playlist first")
             self.track = self.music.next_track()
             self.phase = "playing"
             self.round += 1
@@ -146,9 +141,9 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase != "playing":
-                raise GameError(409, "Too late, someone buzzed first" if self.phase == "buzzed" else "No song is playing")
+                raise AppError(409, "Too late, someone buzzed first" if self.phase == "buzzed" else "No song is playing")
             if pid in self.passed:
-                raise GameError(409, "You already gave up this round")
+                raise AppError(409, "You already gave up this round")
             elapsed = self.clock() - self.started_at
             self.phase, self.buzzer, self.end_elapsed, self.claim = "buzzed", pid, elapsed, claim
             self.buzz_points = claim_points(points_at(elapsed), claim)
@@ -160,7 +155,7 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase != "playing":
-                raise GameError(409, "No song is playing")
+                raise AppError(409, "No song is playing")
             self.passed.add(pid)
             if set(self.players) <= self.passed:
                 self.phase, self.end_elapsed, self.result = "revealed", self.clock() - self.started_at, "passed"
@@ -170,9 +165,9 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase != "buzzed":
-                raise GameError(409, "There is no answer to judge")
+                raise AppError(409, "There is no answer to judge")
             if pid == self.buzzer and len(self.players) > 1:
-                raise GameError(403, "Someone else has to judge your answer")
+                raise AppError(403, "Someone else has to judge your answer")
             self.players[self.buzzer]["score"] += self.buzz_points if correct else -WRONG_PENALTY
             self.phase, self.result = "revealed", "correct" if correct else "wrong"
             self._try(self.music.resume)

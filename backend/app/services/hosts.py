@@ -10,9 +10,9 @@ import spotipy
 from spotipy.cache_handler import CacheFileHandler, MemoryCacheHandler
 from spotipy.oauth2 import SpotifyOAuth
 
-from app.cache import MISS, Store
-from app.game import Game
-from app.music import SpotifyMusic
+from app.services.cache import MISS, Store
+from app.services.game import Game
+from app.services.music import SpotifyMusic
 
 SCOPE = "user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative"
 

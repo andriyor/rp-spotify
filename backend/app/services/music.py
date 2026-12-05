@@ -9,9 +9,9 @@ import requests
 import spotipy
 from spotipy.oauth2 import SpotifyOauthError
 
-from app.cache import MISS, Cache, Store
-from app.game import GameError
-from app.lyrics import clean_title, normalize
+from app.errors import AppError
+from app.services.cache import MISS, Cache, Store
+from app.services.text import clean_title, normalize
 
 # Every open Now playing page polls; within this window they all share one Spotify request.
 NOW_PLAYING_TTL_S = 2.0
@@ -86,7 +86,7 @@ class SpotifyMusic:
         try:
             return fn(*args, **kwargs)
         except SPOTIFY_ERRORS as e:
-            raise GameError(502, f"Spotify error: {getattr(e, 'msg', e)}") from e
+            raise AppError(502, f"Spotify error: {getattr(e, 'msg', e)}") from e
 
     def devices(self) -> list[dict]:
         return [
@@ -99,10 +99,10 @@ class SpotifyMusic:
         for d in self.devices():
             if d["id"] == device_id:
                 if d["is_restricted"]:
-                    raise GameError(400, f"{d['name']} can't be controlled remotely")
+                    raise AppError(400, f"{d['name']} can't be controlled remotely")
                 self.selected = {"id": d["id"], "name": d["name"]}
                 return d["name"]
-        raise GameError(404, "That device isn't available any more. Refresh the list.")
+        raise AppError(404, "That device isn't available any more. Refresh the list.")
 
     def _device(self) -> str:
         devices = self._call(self.sp.devices)["devices"]
@@ -110,12 +110,12 @@ class SpotifyMusic:
             if any(d.get("id") == self.selected["id"] for d in devices):
                 self.device_id = self.selected["id"]
                 return self.device_id
-            raise GameError(404, f"{self.selected['name']} is offline. Open Spotify on it or pick another speaker.")
+            raise AppError(404, f"{self.selected['name']} is offline. Open Spotify on it or pick another speaker.")
         for d in devices:
             if d.get("is_active") and d.get("id") and not d.get("is_restricted"):
                 self.device_id = d["id"]
                 return d["id"]
-        raise GameError(409, "Pick a speaker in Game settings first.")
+        raise AppError(409, "Pick a speaker in Game settings first.")
 
     def load(self, playlist_id: str) -> str:
         try:
@@ -123,11 +123,11 @@ class SpotifyMusic:
         except spotipy.SpotifyException as e:
             # Spotify-owned playlists (37i9dQZF1...) 404 for API apps but still play fine via shuffle.
             if e.http_status not in (403, 404):
-                raise GameError(502, f"Spotify error: {e.msg}") from e
+                raise AppError(502, f"Spotify error: {e.msg}") from e
             self.playlist_id, self.tracks, self.queue, self.last_uri = playlist_id, None, [], None
             return "Spotify playlist"
         except SPOTIFY_ERRORS as e:
-            raise GameError(502, f"Spotify error: {e}") from e
+            raise AppError(502, f"Spotify error: {e}") from e
         tracks: list[dict] | None = []
         try:
             page = self.sp.playlist_items(playlist_id, limit=50, additional_types=("track",))
@@ -140,12 +140,12 @@ class SpotifyMusic:
         except spotipy.SpotifyException as e:
             # Tracks are only readable for playlists you own or collaborate on.
             if e.http_status not in (403, 404):
-                raise GameError(502, f"Spotify error: {e.msg}") from e
+                raise AppError(502, f"Spotify error: {e.msg}") from e
             tracks = None
         except SPOTIFY_ERRORS as e:
-            raise GameError(502, f"Spotify error: {e}") from e
+            raise AppError(502, f"Spotify error: {e}") from e
         if tracks == []:
-            raise GameError(400, "This playlist has no playable tracks")
+            raise AppError(400, "This playlist has no playable tracks")
         self.playlist_id, self.tracks, self.queue, self.last_uri = playlist_id, tracks, [], None
         return name
 
@@ -181,7 +181,7 @@ class SpotifyMusic:
             ):
                 self.last_uri = item["uri"]
                 return track_info(item)
-        raise GameError(502, "Spotify didn't report the new track, try again")
+        raise AppError(502, "Spotify didn't report the new track, try again")
 
     def pause(self):
         self._call(self.sp.pause_playback, device_id=self.device_id)

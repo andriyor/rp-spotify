@@ -11,7 +11,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import main  # noqa: E402
-from app.main import parse_playlist_id  # noqa: E402
+from app.routers.rooms import parse_playlist_id  # noqa: E402
 
 ID = "37i9dQZF1DXcBWIGoYBM5M"
 TRACK = "4uLU6hMCjMI75M1A2tKUQC"
@@ -60,12 +60,13 @@ class FakeMusic:
 
 @pytest.fixture
 def app(monkeypatch):
-    monkeypatch.setattr(main.hosts, "exchange", lambda code: ({"access_token": "a", "expires_at": 9e9}, {"id": code, "display_name": code.title()}))
-    monkeypatch.setattr(main.hosts, "_host", wrap_host(main.hosts._host))
-    monkeypatch.setattr(main.lyrics, "get", lambda *a: {"lines": [{"t_ms": 0, "text": "la"}]})
-    main.hosts.by_id.clear()
-    main.hosts.rooms.clear()
-    return main
+    # Entering the client runs the lifespan: fresh services with no hosts or rooms. Clients made in a test share them.
+    with TestClient(main.app):
+        state = main.app.state
+        monkeypatch.setattr(state.hosts, "exchange", lambda code: ({"access_token": "a", "expires_at": 9e9}, {"id": code, "display_name": code.title()}))
+        monkeypatch.setattr(state.hosts, "_host", wrap_host(state.hosts._host))
+        monkeypatch.setattr(state.lyrics, "get", lambda *a: {"lines": [{"t_ms": 0, "text": "la"}]})
+        yield main
 
 
 def wrap_host(make):

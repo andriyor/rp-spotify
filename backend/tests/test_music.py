@@ -1,9 +1,9 @@
 import pytest
 import spotipy
 
-from app import music
-from app.game import GameError
-from app.music import SpotifyMusic
+from app.services import music
+from app.errors import AppError
+from app.services.music import SpotifyMusic
 
 PID = "p" * 22
 
@@ -89,7 +89,7 @@ def test_spotify_owned_playlist_plays_via_shuffle():
 
 
 def test_empty_playlist_and_missing_device():
-    with pytest.raises(GameError) as e:
+    with pytest.raises(AppError) as e:
         SpotifyMusic(FakeSp([{"item": {"type": "episode"}}])).load(PID)
     assert e.value.status == 400
     sp = FakeSp([{"item": track(1)}])
@@ -97,7 +97,7 @@ def test_empty_playlist_and_missing_device():
     sp.devs = [{**d, "is_active": d["id"] == "tv"} for d in sp.devs]
     m = SpotifyMusic(sp)
     m.load(PID)
-    with pytest.raises(GameError) as e:
+    with pytest.raises(AppError) as e:
         m.next_track()
     assert e.value.status == 409 and "Pick a speaker" in e.value.detail
 
@@ -109,17 +109,17 @@ def test_device_list_and_selection():
     m.load(PID)
     m.next_track()
     assert sp.device_used == "pi"  # default: the active device
-    with pytest.raises(GameError) as e:
+    with pytest.raises(AppError) as e:
         m.select("tv")
     assert e.value.status == 400
-    with pytest.raises(GameError) as e:
+    with pytest.raises(AppError) as e:
         m.select("gone")
     assert e.value.status == 404
     assert m.select("phone") == "iPhone"
     m.next_track()
     assert sp.device_used == "phone"
     sp.devs = [d for d in sp.devs if d["id"] != "phone"]  # phone app closed
-    with pytest.raises(GameError) as e:
+    with pytest.raises(AppError) as e:
         m.next_track()
     assert e.value.status == 404 and "iPhone is offline" in e.value.detail
 
@@ -211,14 +211,14 @@ FOUND = [
 
 
 def test_original_of_a_compilation_track_is_the_studio_album():
-    from app.music import pick_original
+    from app.services.music import pick_original
 
     playing = FOUND[1]
     assert pick_original(playing, FOUND)["album"] == "Abbey Road (Remastered 2009)"
 
 
 def test_original_is_none_when_it_is_the_one_playing_and_ignores_other_recordings():
-    from app.music import pick_original
+    from app.services.music import pick_original
 
     assert pick_original(ABBEY_ROAD, FOUND) is None
     # A 2019 mix playing: takes and mixes don't count, but the original album does.
@@ -249,7 +249,7 @@ def test_original_is_looked_up_once():
 
 
 def test_original_of_a_mix_is_the_first_release_of_that_mix():
-    from app.music import pick_original
+    from app.services.music import pick_original
 
     def z7(name, album, date, ms, album_type="album"):
         return hit(name, album, date, album_type, ms=ms, artist="Zero 7")

@@ -2,11 +2,11 @@
 
 import difflib
 import re
-import unicodedata
 import requests
 import yaml
 
-from app.cache import MISS, Cache, Store
+from app.services.cache import MISS, Cache, Store
+from app.services.text import clean_title, normalize
 
 LRCLIB = "https://lrclib.net/api"
 GENIUS = "https://api.genius.com"
@@ -66,18 +66,6 @@ def parse_lyricsfile(text: str) -> list[dict] | None:
         return lines or None
     except (yaml.YAMLError, KeyError, TypeError, ValueError, AttributeError):
         return None
-
-
-def normalize(text: str) -> str:
-    """Lowercase, accent-free, punctuation-free text for comparing lyric lines."""
-    text = unicodedata.normalize("NFKD", text.casefold())
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    return " ".join(re.sub(r"[^\w\s]", " ", text).split())
-
-
-def clean_title(title: str) -> str:
-    """Drop Spotify's version suffixes: "Song (feat. X) - Remastered 2011" -> "Song"."""
-    return re.sub(r"\s*[(\[].*?[)\]]", "", title).split(" - ")[0].strip()
 
 
 # Share of a fragment's words that must match the lyrics, in order, for it to count as found there.

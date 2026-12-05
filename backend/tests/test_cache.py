@@ -1,5 +1,5 @@
-from app.cache import MAX_AGE_S, MISS, Cache, Store
-from app.lyrics import Lyrics
+from app.services.cache import MAX_AGE_S, MISS, Cache, Store
+from app.services.lyrics import Lyrics
 from tests.test_lyrics import FakeHttp, routes, song
 
 
