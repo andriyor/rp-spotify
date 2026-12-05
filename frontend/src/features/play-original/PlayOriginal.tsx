@@ -23,11 +23,16 @@ export function PlayOriginal({
         void onAct("/api/play-in-album", { track_uri: original.uri, album_uri: original.album_uri })
       }
       title={`Play “${original.name}” from ${original.album} (${original.year})`}
-      className="mt-1.5 flex max-w-full items-center gap-1 text-xs text-emerald-300 transition hover:text-emerald-200 disabled:opacity-50"
+      className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-400/10 py-0.5 pr-2.5 pl-0.5 text-xs ring-1 ring-emerald-400/30 transition hover:bg-emerald-400/20 disabled:opacity-50"
     >
-      <span aria-hidden="true">▶</span>
-      <span className="truncate">
-        Original: {original.album} · {original.year}
+      <span className="grid size-4 shrink-0 place-items-center rounded-full bg-emerald-400 text-emerald-950">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="ml-px size-2.5">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+      <span className="shrink-0 font-semibold text-emerald-200">Original</span>
+      <span className="truncate text-zinc-300">
+        {original.album} · {original.year}
       </span>
     </button>
   );
