@@ -21,11 +21,12 @@ this song better, or are they one more thing to look at?
 ## Hosts and players
 
 - **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
-  in the Spotify dashboard (User Management) can log in, which makes that list the allow-list. Each host plays on
-  their own account and speakers, and stays logged in for 30 days. The account bar at the top shows who is logged in.
+  in the Spotify dashboard (User Management) can log in, which makes that list the allow-list: to let someone host,
+  the app's owner adds their name and their Spotify account's email there (see Setup for the limits). Each host plays
+  on their own account and speakers, and stays logged in for 30 days. The account bar at the top shows who is logged in.
 - **Rooms**: a host creates a room and shares its link (`#/r/<code>`). One room per host: **New room** ends the old
   one, and its link stops working.
-- **Players** open the link and join with a name. No Spotify account, no login.
+- **Players** open the link and join with a name. No Spotify account, no login, nothing to add in the dashboard.
 - Only the host sees the room's settings (playlist and speaker, since they use the host's Spotify) and the
   **Now playing** tab. Starting the next song, buzzing and judging are open to everyone in the room.
 
@@ -90,8 +91,17 @@ don't match a line, such as ones about a whole "[Intro]", are listed under **Mor
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
    `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium. If login comes back with
    `error=server_error`, the redirect URI you're using is most likely missing from the app's list.
-   Add every host's Spotify account under **User Management**; others are refused at login. Development mode
-   caps how many accounts can be added (see the dashboard). Playback control needs Premium on the host's account too.
+   Add every host's Spotify account (name and email) under **User Management**; others are refused at login.
+   Playback control needs Premium on the host's account too. Development mode limits, as of Spotify's February 2026
+   changes:
+   - At most 5 users per app. Apps that already had more before the change keep them, but can't add beyond 5.
+   - The app stops working if its owner's account loses Premium.
+   - Opening it to anyone needs **extended quota mode**, requested from the app's page in the dashboard. Spotify
+     reviews those requests and generally doesn't grant them to personal or small projects, and this app is for
+     private use anyway (see below).
+
+   A scope added later (like `user-library-read` for saved albums) needs no approval from the owner: a host who logs
+   in again sees it on Spotify's consent screen and accepts it.
 2. `cp backend/.env.example backend/.env` and fill in the client ID and secret.
 3. Optional: for Genius explanations in the Now playing tab, create a client at https://genius.com/api-clients
    and put its client access token in `GENIUS_TOKEN`. Without it the tab shows lyrics only.
