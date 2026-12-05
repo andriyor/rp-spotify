@@ -27,8 +27,19 @@ Game state lives in memory, so restarting the container also starts over, and pl
 **Now playing** (the second tab) follows whatever the Spotify account plays, on any device: play/pause, skip, and
 moving playback to another Connect device. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. During a round the tab hides the
-song so it can't give the answer away. Under the artist it shows the artist's top three genres from
-[MusicBrainz](https://musicbrainz.org) (Spotify no longer gives genres to apps like this one). Open it directly at `#now` (http://raspberrypi:8765/#now).
+song so it can't give the answer away. Open it directly at `#now` (http://raspberrypi:8765/#now).
+
+Around the lyrics it explains the song, each piece from an open source:
+
+- **Genres**: the artist's top three from [MusicBrainz](https://musicbrainz.org) (Spotify no longer gives genres to
+  apps like this one). Tap one for a short description from Wikipedia.
+- **The song** (Genius): writers and producers, the first release date when it's earlier than the edition playing,
+  what it samples or covers and who sampled or covered it, and the Genius description. Players, engineers and other
+  credits fold under **All credits**.
+- **The artist**: where they're from, active years and band members (MusicBrainz), and a bio (Genius).
+- **The video**: the YouTube video Genius lists for the song, under the lyrics. It doesn't play by itself, and starts
+  muted, since Spotify plays the sound.
+- Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, and the artist on Genius and MusicBrainz.
 
 Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
 plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are
@@ -96,8 +107,9 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
-- Now playing asks Spotify for the position every 1.5 seconds and counts forward in between, so the highlighted
-  line can lag by about half a second after a seek or pause. The first look-up of a song takes a few seconds
+- Now playing asks for the position every 3.5 seconds (and once when the song should end) and counts forward in
+  between. The server asks Spotify at most every 2 seconds however many pages are open, so a pause or skip from
+  another app can take a few seconds to show; the tab's own controls show at once. The first look-up of a song takes a few seconds
   (Genius is the slow part); results are kept in memory for the last 100 songs and lost on restart. Lyrics are
   matched to the Spotify track by artist, title, album and length (within 2 seconds).
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
@@ -172,8 +184,8 @@ for private use with your own account; don't run it publicly or for a business.
 - [ ] Word-by-word highlighting where LRCLIB has enhanced (per-word) timings.
 - [ ] A fallback when LRCLIB has no lyrics: Genius's API has no lyrics text, so this needs another source.
 - [ ] Keep looked-up lyrics in `/data` so restarts and deploys don't make every song slow again.
-- [ ] Push updates to open pages instead of each page polling Spotify every 1.5 seconds, which also uses up the
-  account's Web API rate limit faster with several pages open.
+- [ ] Push updates to open pages instead of each page polling every 3.5 seconds, so a change made in another
+  Spotify app shows at once.
 - [ ] A full-screen lyrics view for a TV or tablet, and a check of the layout on narrow phones.
 
 Understanding the music, best value first. 1–3 are already in the Genius song data the tab fetches:
@@ -187,6 +199,7 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
 - [x] What each genre means: a short description when you tap a genre pill (Wikidata finds the genre by name,
   its English Wikipedia article gives the summary).
 - [x] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).
+- [x] The music video (YouTube, from the Genius song's media list).
 - [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
   AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
 - [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
