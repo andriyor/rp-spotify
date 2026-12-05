@@ -1,9 +1,19 @@
+import { MicVocal, Users } from "lucide-react";
 import type { ArtistInfo } from "../../entities/artist/model";
 import { SourceLink } from "../../shared/ui/SourceLink";
+import { InfoHeading } from "../../shared/ui/ui";
 
 const year = (date: string | null | undefined) => date?.slice(0, 4) ?? null;
 
-// "Group · London, United Kingdom · 1997–now", or "Person · Compton, United States · born 1987".
+// The heading says what kind of artist it is: MusicBrainz's "Person" and "Group" read better as Artist and Band.
+function kind(type: string | null | undefined): string {
+  if (type === "Group") {
+    return "Band";
+  }
+  return !type || type === "Person" || type === "Other" ? "Artist" : type;
+}
+
+// "London, United Kingdom · 1997–now", or "Compton, United States · born 1987".
 function artistFacts(a: ArtistInfo): Array<string> {
   const place = [...new Set([a.begin_area, a.area].filter(Boolean))].join(", ");
   const [begin, end] = [year(a.begin), year(a.end)];
@@ -11,7 +21,7 @@ function artistFacts(a: ArtistInfo): Array<string> {
     a.type === "Person"
       ? begin && (a.ended ? `${begin}–${end ?? "?"}` : `born ${begin}`)
       : begin && `${begin}–${a.ended ? (end ?? "ended") : "now"}`;
-  return [a.type, place, years].filter((x): x is string => !!x);
+  return [place, years].filter((x): x is string => !!x);
 }
 
 export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
@@ -28,9 +38,14 @@ export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
   return (
     <section
       aria-label={`About ${a.name}`}
-      className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10"
+      className="flex flex-col gap-3 rounded-2xl border-l-2 border-fuchsia-400/60 bg-white/5 p-4 text-sm ring-1 ring-white/10"
     >
-      <h2 className="font-semibold text-zinc-200">{a.name}</h2>
+      <InfoHeading
+        icon={a.type === "Person" || !a.type ? MicVocal : Users}
+        label={kind(a.type)}
+        title={a.name}
+        tone="fuchsia"
+      />
       {facts.length > 0 && <p className="text-zinc-400">{facts.join(" · ")}</p>}
       {(current.length > 0 || past.length > 0) && (
         <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5">

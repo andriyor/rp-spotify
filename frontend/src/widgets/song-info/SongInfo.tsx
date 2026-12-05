@@ -1,5 +1,7 @@
+import { Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { LyricsData } from "../../entities/song/model";
+import { InfoHeading } from "../../shared/ui/ui";
 
 const SHOWN_RELATED = 3;
 
@@ -58,7 +60,7 @@ const credit = (c: LyricsData["credits"][number]) => ({
 });
 
 // Credits, samples and covers, and the Genius description: what's behind the song.
-export function SongInfo({ data }: { data: LyricsData }) {
+export function SongInfo({ data, title }: { data: LyricsData; title: string }) {
   const rows = [
     ...data.credits.filter((c) => MAIN_CREDITS.includes(c.label)).map(credit),
     ...(data.released?.date ? [{ label: "First released", value: <>{data.released.date}</> }] : []),
@@ -71,8 +73,9 @@ export function SongInfo({ data }: { data: LyricsData }) {
   return (
     <section
       aria-label="About the song"
-      className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4 text-sm ring-1 ring-white/10"
+      className="flex flex-col gap-3 rounded-2xl border-l-2 border-emerald-400/60 bg-white/5 p-4 text-sm ring-1 ring-white/10"
     >
+      <InfoHeading icon={Music} label="Song" title={title} tone="emerald" />
       {rows.length > 0 && <Rows rows={rows} />}
       {more.length > 0 && (
         <details>

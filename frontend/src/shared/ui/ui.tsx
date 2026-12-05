@@ -113,3 +113,33 @@ export function ErrorBox({ message }: { message: ReactNode }) {
     </p>
   );
 }
+
+// The top of an info card: what it's about (a small label with an icon) and its name.
+export function InfoHeading({
+  icon: Icon,
+  label,
+  title,
+  tone,
+}: {
+  icon: LucideIcon;
+  label: string;
+  title: string;
+  tone: "emerald" | "fuchsia";
+}) {
+  const tile =
+    tone === "emerald"
+      ? "bg-emerald-400/15 text-emerald-300"
+      : "bg-fuchsia-400/15 text-fuchsia-300";
+  const text = tone === "emerald" ? "text-emerald-300" : "text-fuchsia-300";
+  return (
+    <div className="flex items-center gap-3">
+      <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tile}`}>
+        <Icon className="size-4.5" />
+      </span>
+      <div className="min-w-0">
+        <p className={`text-[11px] font-semibold tracking-wider uppercase ${text}`}>{label}</p>
+        <h2 className="truncate text-base font-semibold text-zinc-100">{title}</h2>
+      </div>
+    </div>
+  );
+}
