@@ -12,6 +12,7 @@ const LISTEN_FEATURES = [
   "The artist: where from, members, bio and genres",
   "The original release when a reissue or compilation plays",
   "The music video, and links to every source",
+  "Play from your own playlists and albums",
 ];
 
 function Section({
@@ -73,7 +74,7 @@ export function HomePage() {
       <Section
         icon={AudioLines}
         title="Now playing"
-        text="Follow whatever your Spotify plays, with everything known about the song."
+        text="For listening closely, one song at a time: everything known about the song playing, and no feeds, recommendations or autoplay pulling you to the next thing."
       >
         <ul className="flex flex-col gap-1 text-sm text-zinc-300">
           {LISTEN_FEATURES.map((f) => (
