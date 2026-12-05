@@ -16,6 +16,8 @@ import { SongInfo } from "../../widgets/song-info/SongInfo";
 // Check this long after the song should have ended, so Spotify has moved to the next one.
 const SONG_END_GRACE_MS = 800;
 const TICK_MS = 200;
+// Spotify keeps reporting the old position for a moment after a seek; ask again once it has caught up.
+const SEEK_SETTLE_MS = 1000;
 
 export function NowPlayingPage() {
   const queryClient = useQueryClient();
@@ -57,7 +59,13 @@ export function NowPlayingPage() {
 
   const action = useMutation({
     mutationFn: ({ path, body }: { path: string; body: Body }) => api(path, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: NOW_PLAYING_KEY }),
+    onSuccess: (_, { path }) =>
+      path === "/api/seek"
+        ? void setTimeout(
+            () => void queryClient.invalidateQueries({ queryKey: NOW_PLAYING_KEY }),
+            SEEK_SETTLE_MS,
+          )
+        : queryClient.invalidateQueries({ queryKey: NOW_PLAYING_KEY }),
   });
   const act = (path: string, body: Body = {}) =>
     action.mutateAsync({ path, body }).then(
@@ -69,11 +77,18 @@ export function NowPlayingPage() {
   const error = nowPlaying.error?.message || actionError;
 
   async function seek(ms: number) {
-    // Show the new position straight away; Spotify can report the old one for a moment.
+    // Show the new position straight away. A poll already on its way would bring back the old one, so drop it.
+    await queryClient.cancelQueries({ queryKey: NOW_PLAYING_KEY });
+    const before = queryClient.getQueryState<NowPlayingState>(NOW_PLAYING_KEY);
     queryClient.setQueryData<NowPlayingState>(NOW_PLAYING_KEY, (cur) =>
       cur && !cur.hidden ? { ...cur, progress_ms: ms } : cur,
     );
-    await act("/api/seek", { position_ms: Math.max(0, Math.round(ms)) });
+    if (!(await act("/api/seek", { position_ms: Math.max(0, Math.round(ms)) }))) {
+      // Spotify didn't move: put back the last answer and its time, so the position counts on from there.
+      if (before?.data) {
+        queryClient.setQueryData(NOW_PLAYING_KEY, before.data, { updatedAt: before.dataUpdatedAt });
+      }
+    }
   }
 
   // Spotify reports the position at poll time; count forward from there so lyrics move smoothly.
