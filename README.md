@@ -1,13 +1,29 @@
 # spotify-guess
 
-Local multiplayer music guessing game. Songs play on any Spotify Connect device (a speaker, a computer, or
-librespot on a Raspberry Pi), and everyone plays from their phone. A second tab, **Now playing**, is a small
-Spotify remote with synced lyrics and Genius explanations. Here it runs at http://raspberrypi:8765.
+Two things in one web app, both on your own Spotify:
+
+- **Now playing**: follow whatever your Spotify plays, with synced lyrics, what the lines mean, credits, the artist,
+  the original release and the video, for listening closely to a song.
+- **A guessing game** for a room of friends: songs play on any Spotify Connect device (a speaker, a computer, or
+  librespot on a Raspberry Pi), and everyone buzzes in from their phone.
+
+Hosts log in with Spotify; players only need the room link. Here it runs at https://spotify.oreh.uk.
+
+## Hosts and players
+
+- **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
+  in the Spotify dashboard (User Management) can log in, which makes that list the allow-list. Each host plays on
+  their own account and speakers, and stays logged in for 30 days. The account bar at the top shows who is logged in.
+- **Rooms**: a host creates a room and shares its link (`#/r/<code>`). One room per host: **New room** ends the old
+  one, and its link stops working.
+- **Players** open the link and join with a name. No Spotify account, no login.
+- Only the host sees the room's settings (playlist and speaker, since they use the host's Spotify) and the
+  **Now playing** tab. Starting the next song, buzzing and judging are open to everyone in the room.
 
 ## How to play
 
-1. Everyone opens the page and joins with a name. Joining again with the same name keeps that score.
-2. Anyone pastes a playlist link and presses **Play a song**. The title stays hidden.
+1. Everyone opens the room link and joins with a name. Joining again with the same name keeps that score.
+2. The host pastes a playlist link; anyone presses **Play a song**. The title stays hidden.
 3. Points start at 12 and drop by 1 every 5 seconds. After 60 seconds the song is revealed and nobody scores.
 4. Buzz with **Title**, **Artist** or **Both**, whichever you know. **Both** is worth the points on the timer;
    the title or the artist alone is worth half, rounded up. The first player to press wins the buzz, the music
@@ -18,16 +34,18 @@ Spotify remote with synced lyrics and Genius explanations. Here it runs at http:
    given up, the song is revealed with no points.
 
 **New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
-**Speaker** (shown between rounds) lists the Spotify Connect devices on the account and plays the game on the one
-you pick. Until someone picks one, the game uses the device that is active in Spotify (the one playing most
+**Speaker** (shown to the host between rounds) lists the Spotify Connect devices on the host's account and plays the
+game on the one picked. Until someone picks one, the game uses the device that is active in Spotify (the one playing most
 recently); if none is, Play asks you to pick a speaker. Phones and computers only appear while their Spotify app
 is open, and their Spotify app shows the song title, so a speaker keeps the answer hidden.
-Game state lives in memory, so restarting the container also starts over, and players have to join again.
+Rooms and games live in memory, so restarting the container ends every room: hosts stay logged in, but create a new
+room and share the new link.
 
-**Now playing** (the second tab) follows whatever the Spotify account plays, on any device: play/pause, skip, and
-moving playback to another Connect device. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
-Genius token, the Genius explanations of each line next to it as the line plays. During a round the tab hides the
-song so it can't give the answer away. Open it directly at `#now` (http://raspberrypi:8765/#now).
+**Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek, and
+moving playback to another Connect device. When playback has been paused long enough for Spotify to drop it, the
+last song stays on screen and play resumes it. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
+Genius token, the Genius explanations of each line next to it as the line plays. While the host's room has a round on,
+the tab hides the song so it can't give the answer away. Open it directly at `#now`.
 
 Around the lyrics it explains the song, each piece from an open source:
 
@@ -41,8 +59,10 @@ Around the lyrics it explains the song, each piece from an open source:
   album or single on Spotify, and plays it within that album when tapped. Found with Spotify search (live versions,
   takes, mixes and edits don't count); development-mode apps get only 10 results, so a song released very often can
   miss its original.
-- **The video**: the YouTube video Genius lists for the song, under the lyrics. It doesn't play by itself, and starts
-  muted, since Spotify plays the sound.
+- **The video**: the YouTube video Genius lists for the song, under the lyrics, if YouTube still has it and allows
+  embedding (checked with oEmbed); otherwise a YouTube search link. It doesn't play by itself, and starts muted,
+  since Spotify plays the sound. Opened at an IP address (local development) it shows the thumbnail linking to
+  YouTube, since YouTube's player refuses those pages.
 - Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, and the artist on Genius and MusicBrainz.
 
 Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
@@ -55,6 +75,8 @@ don't match a line, such as ones about a whole "[Intro]", are listed under **Mor
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
    `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium. If login comes back with
    `error=server_error`, the redirect URI you're using is most likely missing from the app's list.
+   Add every host's Spotify account under **User Management**; others are refused at login. Development mode
+   caps how many accounts can be added (see the dashboard). Playback control needs Premium on the host's account too.
 2. `cp backend/.env.example backend/.env` and fill in the client ID and secret.
 3. Optional: for Genius explanations in the Now playing tab, create a client at https://genius.com/api-clients
    and put its client access token in `GENIUS_TOKEN`. Without it the tab shows lyrics only.
@@ -66,7 +88,9 @@ cd backend && uv run uvicorn app.main:app --port 8000 --reload   # restarts when
 cd frontend && pnpm install && pnpm dev   # http://127.0.0.1:5173
 ```
 
-Open http://127.0.0.1:5173 (not `localhost`), log in, paste a playlist link.
+Open http://127.0.0.1:5173 (not `localhost`), log in with Spotify, create a room, paste a playlist link. To try
+it as a player, open the room link in a private window. Host tokens are saved in `backend/.tokens/`, one file
+per account (`TOKEN_DIR`).
 
 Checks:
 
@@ -80,9 +104,9 @@ cd frontend && pnpm exec tsc -b && pnpm lint
 The Pi runs the game as the `spotify-guess` service in the `raspbery` compose stack of
 [andriyor/environment](https://github.com/andriyor/environment/tree/master/raspbery) (`stacks/apps.yml`).
 That repo's README section "spotify-guess" covers the one-time setup. Docker builds the image straight
-from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/spotify-guess/.env`,
-and the Spotify token is in `spotify-guess/data` next to it. For Genius explanations, add `GENIUS_TOKEN=...` to
-that `.env` and run the update command below.
+from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/spotify-guess/.env`;
+host tokens (`/data/tokens`), login sessions and looked-up songs (`/data/cache.db`) are in `spotify-guess/data`
+next to it. For Genius explanations, add `GENIUS_TOKEN=...` to that `.env` and run the update command below.
 
 To update after pushing to `main`, run this on the Pi from `~/apps/environment/raspbery`:
 
@@ -90,21 +114,17 @@ To update after pushing to `main`, run this on the Pi from `~/apps/environment/r
 docker compose up -d --build spotify-guess
 ```
 
-Game state is in memory, so an update ends the current game.
+Rooms are in memory, so an update ends every room; hosts stay logged in.
 
-The service listens on port 8765, and the Spotify dashboard needs the redirect URI
-`http://127.0.0.1:8765/api/callback`. Spotify only allows plain-http redirects to `127.0.0.1`, so log in
-once through a tunnel:
-
-```sh
-ssh -L 8765:localhost:8765 rp   # then open http://127.0.0.1:8765 on your Mac and log in
-```
-
-The token refreshes itself, so after that you can use http://raspberrypi:8765 from any device on the network.
+The service listens on port 8765. A Cloudflare tunnel (cloudflared on the Pi) serves it at
+https://spotify.oreh.uk; the hostname's service is `http://localhost:8765` (plain HTTP to the container).
+The compose file sets `SPOTIPY_REDIRECT_URI=https://spotify.oreh.uk/api/callback`, and that URI must be in the
+Spotify dashboard. Over https the login cookies are marked `Secure`.
 
 To run the image anywhere else, `compose.yaml` here is a standalone setup: `docker compose up -d --build`,
-with credentials in `backend/.env`, the token in the `spotify-data` volume, and the port set by `PORT`
-(default 8765).
+with credentials in `backend/.env`, tokens and cache in the `spotify-data` volume, and the port set by `PORT`
+(default 8765). Without a domain, Spotify only allows plain-http redirects to `127.0.0.1`, so log in through a
+tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
 
 ## Notes
 
@@ -123,16 +143,30 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 
 ## Technical decisions
 
-- **One Spotify account, on the server.** The backend (FastAPI and spotipy) logs in once and plays on that
-  account's Connect devices; players only need a browser. The frontend is React, Vite and Tailwind, served by the
+- **Hosts log in with Spotify; players don't.** The backend (FastAPI and spotipy) keeps a token file per host
+  (`TOKEN_DIR/<spotify id>.json`, refreshed by spotipy) and plays on that host's Connect devices. Spotify's
+  development-mode user list is the allow-list, so there's no separate access control (Cloudflare Access was the
+  alternative, but would have made players log in too). The frontend is React, Vite and Tailwind, served by the
   backend in Docker.
-- **State in memory.** One game, one process: nothing to set up, at the cost of losing the game on restart.
+- **Sessions in the SQLite cache.** A login sets an HttpOnly, SameSite=Lax session cookie (a random token, stored
+  with the host's id in the same `cache.db`, expiring after its 30 days). The OAuth `state` is checked against a
+  short-lived cookie, so nobody can log your browser into their account. Hosts are reloaded from the token files at
+  startup.
+- **Rooms in memory, found by an unguessable code.** One room per host, each with its own game; the room code
+  (`secrets.token_urlsafe(8)`) is the only key players need. Nothing to set up, at the cost of ending rooms on
+  restart.
+- **Host-only routes by dependency.** FastAPI dependencies check the session (401), the room (404) and, for the
+  playlist and speaker, that the caller is the room's host (403). Now playing and the artist and genre look-ups need
+  a login, so the public site shows nothing without a login or a room link.
 - **Polling, shared on the server.** Pages ask every 3.5 seconds; the server keeps Spotify's answer for 2 seconds
   behind a lock and drops it after any control, so the tab stays far below Spotify's rate limit however many pages
   are open. Between polls the page counts the position forward itself. Pushing updates (SSE) would be faster but is
   more code than the delay is worth so far.
-- **No spoilers.** While a round is on, the Now playing routes answer `423` (now-playing answers `hidden`), so
-  the tab can't be used to cheat.
+- **No spoilers.** While the host's room has a round on, the host's Now playing routes answer `423` (now-playing
+  answers `hidden`), so the tab can't be used to cheat.
+- **The original found with Spotify search.** For a compilation, reissue or remaster, search the title and artist and
+  keep the earliest album or single with the same title, leaving out live versions, demos and other mixes (unless
+  the playing track is that mix) and anything more than 20 seconds longer or shorter. Results are cached per track.
 - **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
   LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
   and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
@@ -149,25 +183,36 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
   a second with the User-Agent it requires, and retried when it answers 503.
 - **YouTube without the YouTube API.** The video id comes from Genius's media list, so there's no key or quota;
   the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
-- **No icon dependency.** The Genius, MusicBrainz and YouTube marks are copied from Simple Icons (CC0) into
-  `brandIcons.ts`; LRCLIB's is drawn as text like its favicon.
+- **Icons from Lucide, brands copied.** Interface icons come from `lucide-react` (ISC, tree-shaken, one consistent
+  set instead of emoji). Lucide has no brand marks, so the Genius, MusicBrainz and YouTube marks are copied from
+  Simple Icons (CC0) into `brandIcons.ts`; LRCLIB's is drawn as text like its favicon. The favicon uses Spotify's
+  colours but not its logo, so the site isn't taken for an official Spotify app.
 - **TanStack Query for server data.** Polling (every second for the game, 3.5 seconds for Now playing, paused in a
   background tab), retrying MusicBrainz, and keeping each song's lyrics, artist and genre look-ups for the session
   are its options rather than hand-written timers and flags. Counting the position forward and the song-end check
   stay custom.
 - **Frontend in Feature-Sliced layers.** `frontend/src` is split by layer, and each layer only imports from
   the ones below it, file by file (no `index.ts` barrels, which add files and slow Vite's dev reloads):
-  - `app/`: entry point and the Game / Now playing tabs.
-  - `pages/`: `game`, `now-playing` (data loading and layout).
-  - `widgets/`: page blocks such as `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`, `artist-info`.
-  - `features/`: user actions: `join-game`, `pick-device`, `explain-genre`, `play-original`.
-  - `entities/`: `game` (state, points, `useGame`), `song` and `artist` (types and their queries).
+  - `app/`: entry point, hash routes (home, `#/r/<code>`, `#now`) and the host's header.
+  - `pages/`: `home`, `game`, `now-playing` (data loading and layout).
+  - `widgets/`: page blocks such as `account-bar`, `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`,
+    `artist-info`.
+  - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `explain-genre`, `play-original`.
+  - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
+    queries).
   - `shared/`: the API client and UI pieces (`Button`, `Card`, `SourceLink`, `YouTubeVideo`).
-- **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
+- **A domain for the login.** Spotify allows plain-http redirects only to `127.0.0.1`; the Cloudflare tunnel gives
+  the Pi an https address, so hosts log in from any device.
 
 ## Tech debt
 
 Known shortcuts, roughly worst first:
+
+- **Rooms end on restart.** Rooms and games are in memory: a deploy ends every room and its link. Hosts stay logged in.
+- **All hosts share one Spotify app.** Its rate limit covers every host together, and development mode caps how many
+  users can be added; going past that needs Spotify's extended quota review, which also forbids games (see below).
+- **Sessions can't be listed or revoked per host,** only by logging out on that browser, or by deleting the token
+  file (which ends the host until they log in again).
 
 - **A Spotify 429 could stall the tab.** spotipy retries a rate-limited call itself and sleeps for `Retry-After`,
   while the now-playing cache holds its lock, so every page's poll would wait behind it. Untested; failing fast and
@@ -179,16 +224,15 @@ Known shortcuts, roughly worst first:
   Wikipedia calls.
 - **Facts are per artist, first artist only.** Genres and artist info come from the track's first artist, so a
   feature or a side project shows the main artist's genres, not the song's.
-- **The game lives in memory.** Scores, players and playlist go on restart (see the Game TODO); looked-up songs are
-  kept on disk. The disk cache never shrinks: old rows are refreshed on use, never deleted.
+- **The disk cache never shrinks:** old rows are refreshed on use, never deleted (expired sessions included).
 - **The video doesn't follow Spotify.** Once started it runs on its own; pausing, skipping or seeking in the app
   doesn't reach it.
 - **The frontend has no tests,** only type checks and lint. The layer rules (below) are kept by hand; no linter
   such as Steiger checks them.
 - **Retry logic is ad hoc.** The page retries the artist look-up 3 times every 5 seconds; the backend retries
   MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
-- **Not checked by hand:** the song-end check (one extra poll when the song should finish), band members and
-  samples on screen for more songs, and the layout on narrow phones.
+- **Not checked by hand:** a full room with a guest on another device, the song-end check (one extra poll when the
+  song should finish), band members and samples on screen for more songs, and the layout on narrow phones.
 - **Icons are pinned copies** of Simple Icons 16.39.0; if a brand changes its mark, `brandIcons.ts` must be
   updated by hand.
 
@@ -202,7 +246,7 @@ Known shortcuts, roughly worst first:
 | [Music Quiz](https://github.com/music-assistant/server/tree/dev/music_assistant/providers/music_quiz) | Music Assistant plugin (beta, in 2.10.15) | Full tracks from the Music Assistant library (Spotify, Jellyfin, local files…) on any of its speakers, or on every guest's phone | Own phone (QR join): multiple-choice song, timeline, title reveal, AI-worded trivia | Only if Spotify is the source | Yes (Music Assistant) | Apache-2.0 | Automatic | part of Music Assistant | Dec 2026 |
 | [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) | GPL-3.0 | Out loud, after the buzz | 18 | Jan 2022 |
 | [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) | None stated | Automatic | 3 | Nov 2026 |
-| **spotify-guess** | Web app, local | Full tracks on any Spotify Connect device | Own phone: buzz Title / Artist / Both, others judge | Required | Yes (Docker) | None yet | The other players, Correct or Wrong | 0 | Dec 2026 |
+| **spotify-guess** | Web app, room link | Full tracks on the host's Spotify Connect devices | Own phone: buzz Title / Artist / Both, others judge | Required (host only) | Yes (Docker) | None yet | The other players, Correct or Wrong | 0 | Dec 2026 |
 | [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) | None stated | Players, against the card | 0 | Apr 2025 |
 
 ### Commercial apps
@@ -229,8 +273,9 @@ and only its optional AI features reach outside services. Both can play on the P
 Assistant. Music Quiz is the one where you tap the song from a list of choices; in Beatify you slide to a year or
 type the title and artist, and only its optional Artist Challenge and Movie Quiz bonuses are tap-to-choose.
 
-What sets spotify-guess apart: no accounts or cards, any device on the network joins by name, points drop
-every 5 seconds, and you can claim just the title or just the artist for half the points.
+What sets spotify-guess apart: players need no account, just the room link and a name, points drop every
+5 seconds, you can claim just the title or just the artist for half the points, and the same site is a close-listening
+companion for the host's Spotify.
 
 Spotify's [Developer Policy](https://developer.spotify.com/policy) (section III) says not to build games,
 including trivia quizzes, with the Spotify Platform. Quizify and TuneQuest carry the same warning, and
@@ -245,12 +290,11 @@ for private use with your own account; don't run it publicly or for a business.
   leave the scoreboard.
 - [ ] Decide whether the buzzer should see the song while others judge (now hidden from the buzzer unless
   they play alone).
-- [ ] Keep the game across restarts (scores, players, playlist), so a deploy doesn't end the current game.
-- [ ] Rename the in-app title "Music guesser" to match the project name.
-- [ ] Multiple rooms: separate games, each with its own players, playlist and speaker, joined by a room code.
-- [ ] Log in with Spotify for other people, so a room can play on its host's account and devices instead of
-  the server's. Each host needs Premium, and while the Spotify app is in development mode it only accepts
-  users added by hand in the developer dashboard.
+- [ ] Keep rooms across restarts (scores, players, playlist), so a deploy doesn't end them.
+- [ ] Rename the game's title "Music guesser" (join screen and header) to match the project name.
+- [x] Multiple rooms: separate games, each with its own players, playlist and speaker, joined by a room link.
+- [x] Log in with Spotify for hosts, so a room plays on its host's account and devices.
+- [ ] Let the host remove a player, or hand the room's settings to another host.
 
 ### Now playing
 
