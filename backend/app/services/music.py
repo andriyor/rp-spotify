@@ -365,7 +365,19 @@ class SpotifyMusic:
         self._call(self.sp.start_playback, device_id=device_id, position_ms=r["progress_ms"], **where)
 
     def skip(self, forward: bool):
-        self._call(self.sp.next_track if forward else self.sp.previous_track)
+        if forward:
+            self._call(self.sp.next_track)
+        else:
+            try:
+                self.sp.previous_track()
+            except spotipy.SpotifyException as e:
+                # No song before this one (the first of an album or playlist): Spotify refuses with 403 where its
+                # own app restarts the song, so do that.
+                if e.http_status != 403:
+                    raise AppError(502, f"Spotify error: {e.msg}") from e
+                self._call(self.sp.seek_track, 0)
+            except SPOTIFY_ERRORS as e:
+                raise AppError(502, f"Spotify error: {e}") from e
         self._changed()
 
     def seek(self, position_ms: int):

@@ -362,3 +362,20 @@ def test_context_tracks_of_an_album_and_an_unlistable_playlist():
     with pytest.raises(AppError) as e:
         SpotifyMusic(LibrarySp(forbidden=True)).context_tracks(f"spotify:playlist:{PID}")
     assert e.value.status == 403
+
+
+class FirstSongSp:
+    def __init__(self):
+        self.seeks = []
+
+    def previous_track(self):
+        raise spotipy.SpotifyException(403, -1, "Player command failed: Restriction violated")
+
+    def seek_track(self, position_ms):
+        self.seeks.append(position_ms)
+
+
+def test_previous_on_the_first_song_restarts_it():
+    sp = FirstSongSp()
+    SpotifyMusic(sp).skip(forward=False)
+    assert sp.seeks == [0]
