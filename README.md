@@ -153,6 +153,14 @@ https://spotify.oreh.uk; the hostname's service is `http://localhost:8765` (plai
 The compose file sets `SPOTIPY_REDIRECT_URI=https://spotify.oreh.uk/api/callback`, and that URI must be in the
 Spotify dashboard. Over https the login cookies are marked `Secure`.
 
+Why it's public although only allowlisted hosts can log in: players join a room from their own phones with just the
+link and no login, so without a public address the game would work only on the home Wi-Fi; and Spotify accepts a
+login redirect only over https or to plain-http `127.0.0.1`, so without the domain a host could log in only on the Pi
+or through an SSH tunnel. Being public exposes little: strangers see the home page but can't log in or open Now
+playing, and they can't guess their way into a room (codes are 64 random bits). To lock it down further, put
+Cloudflare Access in front of `/api/login` only, so just your email can start a login while rooms stay open to anyone
+with the link; Spotify's allowlist already does much the same, so this is optional.
+
 To run the image anywhere else, `compose.yaml` here is a standalone setup: `docker compose up -d --build`,
 with credentials in `backend/.env`, tokens and cache in the `spotify-data` volume, and the port set by `PORT`
 (default 8765). Without a domain, Spotify only allows plain-http redirects to `127.0.0.1`, so log in through a
