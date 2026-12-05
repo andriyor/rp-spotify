@@ -229,11 +229,12 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `pages/`: `home`, `game`, `now-playing` (data loading and layout).
   - `widgets/`: page blocks such as `account-bar`, `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`,
     `artist-info`.
-  - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `explain-genre`, `play-original`.
+  - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `pick-from-library`, `explain-genre`,
+    `play-original`.
   - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
     queries).
   - `shared/`: the API client, `useStoredState` (state kept in the browser: folded cards, lyrics offset, Lines /
-    Words) and UI pieces (`Button`, `Card`, `IconTile`, `FoldCard`, `LongText`, `SourceLink`, `YouTubeVideo`).
+    Words, the library's last playlist or album), `clock` (m:ss) and UI pieces (`Button`, `Card`, `IconTile`, `FoldCard`, `LongText`, `SourceLink`, `YouTubeVideo`).
 - **Backend in FastAPI's own layout.** `main.py` only builds the app; services are created once in its `lifespan`
   and kept on `app.state`, so importing the app opens no database:
   - `routers/`: `auth`, `rooms`, `now_playing`, one `APIRouter` each.
