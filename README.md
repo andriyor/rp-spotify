@@ -91,14 +91,19 @@ don't match a line, such as ones about a whole "[Intro]", are listed under **Mor
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
    `http://127.0.0.1:5173/api/callback`. The app owner needs Spotify Premium. If login comes back with
    `error=server_error`, the redirect URI you're using is most likely missing from the app's list.
-   Add every host's Spotify account (name and email) under **User Management**; others are refused at login.
-   Playback control needs Premium on the host's account too. Development mode limits, as of Spotify's February 2026
-   changes:
-   - At most 5 users per app. Apps that already had more before the change keep them, but can't add beyond 5.
+   Add every host's Spotify account under **User Management** (the app's Settings, then **Add new user**: their name
+   and the email of their Spotify account). Spotify still lets anyone else through its login page, but refuses their
+   API requests (403), so the app stops there with "Spotify didn't accept this account". Playback control needs
+   Premium on the host's account too. Development mode's limits
+   ([quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes)):
+   - At most 5 users per app. Apps that had more before Spotify's February 2026 changes keep them, but can't add
+     beyond 5.
    - The app stops working if its owner's account loses Premium.
-   - Opening it to anyone needs **extended quota mode**, requested from the app's page in the dashboard. Spotify
-     reviews those requests and generally doesn't grant them to personal or small projects, and this app is for
-     private use anyway (see below).
+   - A request quota shared by all of the owner's development-mode apps, separate from the rate limit; past it Spotify
+     answers 429 `QUOTA_EXCEEDED`. Spotify doesn't publish the numbers and says they may change.
+   - There's no way out of these limits for a personal app: since May 2025 **extended quota mode** (no allowlist, any
+     number of users) is open only to organizations, applying from a company email, with a launched service and at
+     least 250k monthly active users. This app is for private use anyway (see below).
 
    A scope added later (like `user-library-read` for saved albums) needs no approval from the owner: a host who logs
    in again sees it on Spotify's consent screen and accepts it.
