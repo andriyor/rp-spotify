@@ -5,12 +5,16 @@ import { InfoHeading } from "../../shared/ui/ui";
 
 const year = (date: string | null | undefined) => date?.slice(0, 4) ?? null;
 
-// The heading says what kind of artist it is: MusicBrainz's "Person" and "Group" read better as Artist and Band.
-function kind(type: string | null | undefined): string {
+// The heading says what kind of artist it is: MusicBrainz's "Group" reads better as Band; other types
+// (Orchestra, Choir…) keep their own name, and a person or unknown type is an Artist.
+function kind(type: string | null | undefined) {
   if (type === "Group") {
-    return "Band";
+    return { label: "Band", icon: Users };
   }
-  return !type || type === "Person" || type === "Other" ? "Artist" : type;
+  if (!type || type === "Person" || type === "Other") {
+    return { label: "Artist", icon: MicVocal };
+  }
+  return { label: type, icon: Users };
 }
 
 // "London, United Kingdom · 1997–now", or "Compton, United States · born 1987".
@@ -41,8 +45,8 @@ export function ArtistCard({ artist: a }: { artist: ArtistInfo }) {
       className="flex flex-col gap-3 rounded-2xl border-l-2 border-fuchsia-400/60 bg-white/5 p-4 text-sm ring-1 ring-white/10"
     >
       <InfoHeading
-        icon={a.type === "Person" || !a.type ? MicVocal : Users}
-        label={kind(a.type)}
+        icon={kind(a.type).icon}
+        label={kind(a.type).label}
         title={a.name}
         subtitle={facts.join(" · ") || undefined}
         tone="fuchsia"

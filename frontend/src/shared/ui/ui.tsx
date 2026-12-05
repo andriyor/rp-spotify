@@ -114,6 +114,22 @@ export function ErrorBox({ message }: { message: ReactNode }) {
   );
 }
 
+// Each accent's classes as full literals, so Tailwind finds them.
+const TONES = {
+  emerald: { tile: "bg-emerald-400/15 text-emerald-300", label: "text-emerald-300" },
+  fuchsia: { tile: "bg-fuchsia-400/15 text-fuchsia-300", label: "text-fuchsia-300" },
+};
+type Tone = keyof typeof TONES;
+
+// A small rounded tile holding an icon, beside a heading or a row's text.
+export function IconTile({ tone = "emerald", children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${TONES[tone].tile}`}>
+      {children}
+    </span>
+  );
+}
+
 // The top of an info card: what it's about (a small label with an icon) and its name.
 export function InfoHeading({
   icon: Icon,
@@ -126,20 +142,17 @@ export function InfoHeading({
   label: string;
   title: string;
   subtitle?: string;
-  tone: "emerald" | "fuchsia";
+  tone: Tone;
 }) {
-  const tile =
-    tone === "emerald"
-      ? "bg-emerald-400/15 text-emerald-300"
-      : "bg-fuchsia-400/15 text-fuchsia-300";
-  const text = tone === "emerald" ? "text-emerald-300" : "text-fuchsia-300";
   return (
     <div className="flex items-center gap-3">
-      <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tile}`}>
-        <Icon className="size-4.5" />
-      </span>
+      <IconTile tone={tone}>
+        <Icon className="size-5" />
+      </IconTile>
       <div className="min-w-0">
-        <p className={`text-[11px] font-semibold tracking-wider uppercase ${text}`}>{label}</p>
+        <p className={`text-[11px] font-semibold tracking-wider uppercase ${TONES[tone].label}`}>
+          {label}
+        </p>
         <h2 className="truncate text-base font-semibold text-zinc-100">{title}</h2>
         {subtitle && <p className="text-zinc-400">{subtitle}</p>}
       </div>

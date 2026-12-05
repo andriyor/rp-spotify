@@ -5,7 +5,7 @@ import { ME_KEY, roomHref, useMe } from "../../entities/host/queries";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
 import { api } from "../../shared/api/client";
 import { GITHUB_PATH } from "../../shared/ui/brandIcons";
-import { Button, Card, ErrorBox, HeroIcon, Title } from "../../shared/ui/ui";
+import { Button, Card, ErrorBox, HeroIcon, IconTile, Title } from "../../shared/ui/ui";
 
 const LISTEN_FEATURES = [
   "Lyrics synced to the song, tap a line to jump there",
@@ -30,9 +30,9 @@ function Section({
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
+        <IconTile>
           <Icon className="size-5" />
-        </span>
+        </IconTile>
         <div>
           <h2 className="text-lg font-bold">{title}</h2>
           <p className="text-sm text-zinc-400">{text}</p>

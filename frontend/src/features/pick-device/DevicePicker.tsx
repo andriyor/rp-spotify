@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../shared/api/client";
-import { Button } from "../../shared/ui/ui";
+import { Button, IconTile } from "../../shared/ui/ui";
 import type { CurrentDevice, Device } from "./model";
 
 // Spotify's device types; anything else (a speaker, an AVR, a librespot box) shows as a speaker.
@@ -158,9 +158,9 @@ export function DevicePicker({
         onClick={toggle}
         className="flex items-center gap-3 rounded-2xl p-1 text-left transition hover:bg-white/5"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
+        <IconTile>
           <DeviceIcon type={current?.type} className="size-5" />
-        </span>
+        </IconTile>
         <span className="min-w-0 flex-1">
           <span className="block text-xs text-zinc-400">{current ? "Playing on" : "Speaker"}</span>
           <span className="speaker block truncate font-semibold">
