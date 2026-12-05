@@ -3,6 +3,7 @@ import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
 import { GenrePanel, GenrePills } from "../../features/explain-genre/GenreInfo";
 import { useGenreInfo } from "../../features/explain-genre/useGenreInfo";
+import { PlayOriginal } from "../../features/play-original/PlayOriginal";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { Button, Card } from "../../shared/ui/ui";
 
@@ -120,6 +121,7 @@ export function PlayerBar({
             </p>
           )}
           {!np.hidden && <GenrePills genres={genres} {...genre} />}
+          {track && !np.hidden && <PlayOriginal trackId={track.id} busy={busy} onAct={onAct} />}
         </div>
         {shown && (
           <div className="flex shrink-0 gap-1">

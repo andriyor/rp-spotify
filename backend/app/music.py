@@ -1,6 +1,7 @@
 """Plays tracks on a Spotify Connect device through the Spotify Web API."""
 
 import random
+import re
 import threading
 import time
 
@@ -8,12 +9,49 @@ import requests
 import spotipy
 from spotipy.oauth2 import SpotifyOauthError
 
+from app.cache import MISS, Cache, Store
 from app.game import GameError
+from app.lyrics import clean_title, normalize
 
 # Every open Now playing page polls; within this window they all share one Spotify request.
 NOW_PLAYING_TTL_S = 2.0
 
 SPOTIFY_ERRORS = (spotipy.SpotifyException, SpotifyOauthError, requests.RequestException)
+
+
+# Recordings other than the studio one; a remaster is the same recording, so it isn't listed.
+OTHER_RECORDING = re.compile(r"\b(live|demo|take|mix|remix|edit|version|acoustic|instrumental|karaoke|session|rehearsal)\b", re.I)
+# Same song, but a few seconds longer or shorter (fades, silence) still counts.
+SAME_LENGTH_MS = 20_000
+
+
+def pick_original(playing: dict, found: list[dict]) -> dict | None:
+    """The first studio release of the song playing among Spotify search results, or None if it's the one playing.
+
+    Prefers albums and singles over compilations, then the earliest release date.
+    """
+    title, artist = normalize(clean_title(playing["name"])), playing["artists"][0]["name"].lower()
+
+    def same_song(t: dict) -> bool:
+        return (
+            normalize(clean_title(t["name"])) == title
+            and t["artists"][0]["name"].lower() == artist
+            and not OTHER_RECORDING.search(t["name"])
+            and not re.search(r"\blive\b", t["album"]["name"], re.I)
+            and abs(t["duration_ms"] - playing["duration_ms"]) <= SAME_LENGTH_MS
+        )
+
+    candidates = [t for t in found if same_song(t)] + [playing]
+    best = min(candidates, key=lambda t: (t["album"].get("album_type") == "compilation", t["album"]["release_date"]))
+    if best["album"]["id"] == playing["album"]["id"]:
+        return None
+    return {
+        "name": best["name"],
+        "album": best["album"]["name"],
+        "year": best["album"]["release_date"][:4],
+        "uri": best["uri"],
+        "album_uri": best["album"]["uri"],
+    }
 
 
 def track_info(t: dict) -> dict:
@@ -26,8 +64,9 @@ def track_info(t: dict) -> dict:
 
 
 class SpotifyMusic:
-    def __init__(self, sp: spotipy.Spotify, clock=time.monotonic):
+    def __init__(self, sp: spotipy.Spotify, clock=time.monotonic, store: Store | None = None):
         self.sp = sp
+        self.originals = Cache("original", 500, store)
         self.clock = clock
         self.np_lock = threading.Lock()
         self.np_cache: tuple[float, dict] | None = None  # (fetched at, now_playing result)
@@ -188,6 +227,23 @@ class SpotifyMusic:
             # Paused for long, Spotify drops the session and reports nothing: keep showing the song, paused.
             return {**self.last_played["result"], "is_playing": False}
         return result
+
+    def original(self, track_id: str) -> dict | None:
+        """The song's first studio release on Spotify when something else is playing (a compilation, a reissue)."""
+        if (hit := self.originals.get(track_id)) is not MISS:
+            return hit
+        t = self._call(self.sp.track, track_id)
+        query = f'track:"{clean_title(t["name"])}" artist:"{t["artists"][0]["name"]}"'
+        # shortcut: development-mode apps get at most 10 results, so a song released very often may miss its original.
+        found = self._call(self.sp.search, query, type="track", limit=10)["tracks"]["items"]
+        result = pick_original(t, found)
+        self.originals.put(track_id, result)
+        return result
+
+    def play_in_album(self, track_uri: str, album_uri: str):
+        """Start a track within its album, so the album plays on after it."""
+        self._call(self.sp.start_playback, context_uri=album_uri, offset={"uri": track_uri})
+        self._changed()
 
     def track(self, track_id: str) -> dict:
         t = self._call(self.sp.track, track_id)

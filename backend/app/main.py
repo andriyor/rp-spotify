@@ -26,10 +26,10 @@ auth = SpotifyOAuth(
     scope=SCOPE, cache_handler=CacheFileHandler(os.getenv("TOKEN_PATH", ".spotify_token")), open_browser=False
 )
 sp = spotipy.Spotify(auth_manager=auth)
-music = SpotifyMusic(sp)
-game = Game(music)
-# Looked-up lyrics, artists and genres, kept across restarts (next to the Spotify token in Docker).
+# Looked-up lyrics, artists, genres and original versions, kept across restarts (next to the Spotify token in Docker).
 store = Store(os.getenv("CACHE_PATH", ".cache.db"))
+music = SpotifyMusic(sp, store=store)
+game = Game(music)
 lyrics = Lyrics(os.getenv("GENIUS_TOKEN"), store=store)
 musicbrainz = MusicBrainz(store=store)
 genre_info = GenreInfo(store=store)
@@ -105,6 +105,11 @@ class JudgeRequest(PlayerRequest):
 
 class TransferRequest(BaseModel):
     device_id: str
+
+
+class PlayInAlbumRequest(BaseModel):
+    track_uri: str = Field(pattern=r"^spotify:track:[A-Za-z0-9]{22}$")
+    album_uri: str = Field(pattern=r"^spotify:album:[A-Za-z0-9]{22}$")
 
 
 class SeekRequest(BaseModel):
@@ -196,6 +201,24 @@ def get_lyrics(track_id: str):
         return hit
     t = music.track(track_id)
     return lyrics.get(track_id, t["artists"], t["name"], t["album"], t["duration_ms"])
+
+
+@app.get("/api/original")
+def get_original(track_id: str):
+    """The song's first studio release, when a compilation or later edition is playing; null otherwise."""
+    if not TRACK_ID_RE.match(track_id):
+        raise HTTPException(400, "Not a Spotify track id")
+    require_spotify()
+    require_no_round()
+    return {"original": music.original(track_id)}
+
+
+@app.post("/api/play-in-album")
+def play_in_album(req: PlayInAlbumRequest):
+    require_spotify()
+    require_no_round()
+    music.play_in_album(req.track_uri, req.album_uri)
+    return {"ok": True}
 
 
 @app.get("/api/artist")

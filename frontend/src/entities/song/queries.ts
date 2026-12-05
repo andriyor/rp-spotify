@@ -24,3 +24,23 @@ export const useLyrics = (trackId: string | null) =>
     enabled: trackId !== null,
     staleTime: Infinity,
   });
+
+export type OriginalVersion = {
+  name: string;
+  album: string;
+  year: string;
+  uri: string;
+  album_uri: string;
+} | null;
+
+// The song's first studio release, when a compilation or later edition is playing.
+export const useOriginal = (trackId: string | null) =>
+  useQuery({
+    queryKey: ["original", trackId],
+    queryFn: () =>
+      api<{ original: OriginalVersion }>(`/api/original?track_id=${trackId}`).then(
+        (d) => d.original,
+      ),
+    enabled: trackId !== null,
+    staleTime: Infinity,
+  });

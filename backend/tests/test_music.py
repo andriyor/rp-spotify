@@ -188,3 +188,62 @@ def test_long_pause_keeps_the_last_song_and_play_resumes_it():
     assert np["track"]["name"] == "T" and np["is_playing"] is False and np["progress_ms"] == 4000
     m.play_pause()
     assert sp.started == {"device_id": "pi", "position_ms": 4000, "context_uri": "spotify:album:al", "offset": {"uri": "spotify:track:" + "t" * 22}}
+
+
+def hit(name, album, date, album_type="album", ms=185_000, artist="The Beatles"):
+    return {
+        "name": name,
+        "uri": f"spotify:track:{album}",
+        "duration_ms": ms,
+        "artists": [{"name": artist}],
+        "album": {"id": album, "name": album, "release_date": date, "album_type": album_type, "uri": f"spotify:album:{album}"},
+    }
+
+
+ABBEY_ROAD = hit("Here Comes The Sun - Remastered 2009", "Abbey Road (Remastered 2009)", "1969-09-26")
+FOUND = [
+    ABBEY_ROAD,
+    hit("Here Comes The Sun - Remastered 2009", "The Beatles 1967 - 1970", "1973-04-02", "compilation"),
+    hit("Here Comes The Sun / The Inner Light", "Love", "2006-11-17", "compilation", ms=240_000),
+    hit("Here Comes The Sun - 2019 Mix", "Abbey Road (Super Deluxe Edition)", "2019-09-27"),
+    hit("Here Comes The Sun - Take 9", "Abbey Road (Super Deluxe Edition)", "2019-09-27"),
+]
+
+
+def test_original_of_a_compilation_track_is_the_studio_album():
+    from app.music import pick_original
+
+    playing = FOUND[1]
+    assert pick_original(playing, FOUND)["album"] == "Abbey Road (Remastered 2009)"
+
+
+def test_original_is_none_when_it_is_the_one_playing_and_ignores_other_recordings():
+    from app.music import pick_original
+
+    assert pick_original(ABBEY_ROAD, FOUND) is None
+    # A 2019 mix playing: takes and mixes don't count, but the original album does.
+    assert pick_original(FOUND[3], FOUND)["album"] == "Abbey Road (Remastered 2009)"
+    live = hit("Wish You Were Here - Live", "Pulse (Live)", "1995-05-29", artist="Pink Floyd")
+    assert pick_original(hit("Wish You Were Here", "Wish You Were Here 50", "2025-12-12", artist="Pink Floyd"), [live]) is None
+
+
+class OriginalSp:
+    def __init__(self):
+        self.searches = 0
+
+    def track(self, track_id):
+        return FOUND[1]
+
+    def search(self, q, type, limit):
+        self.searches += 1
+        assert q == 'track:"Here Comes The Sun" artist:"The Beatles"' and limit == 10
+        return {"tracks": {"items": FOUND}}
+
+
+def test_original_is_looked_up_once():
+    sp = OriginalSp()
+    m = SpotifyMusic(sp)
+    assert m.original("x" * 22)["uri"] == "spotify:track:Abbey Road (Remastered 2009)"
+    m.original("x" * 22)
+    assert sp.searches == 1
+

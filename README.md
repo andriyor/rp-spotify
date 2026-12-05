@@ -37,6 +37,10 @@ Around the lyrics it explains the song, each piece from an open source:
   what it samples or covers and who sampled or covered it, and the Genius description. Players, engineers and other
   credits fold under **All credits**.
 - **The artist**: where they're from, active years and band members (MusicBrainz), and a bio (Genius).
+- **The original**: when a compilation, reissue or deluxe edition is playing, the player shows the song's first studio
+  album or single on Spotify, and plays it within that album when tapped. Found with Spotify search (live versions,
+  takes, mixes and edits don't count); development-mode apps get only 10 results, so a song released very often can
+  miss its original.
 - **The video**: the YouTube video Genius lists for the song, under the lyrics. It doesn't play by itself, and starts
   muted, since Spotify plays the sound.
 - Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, and the artist on Genius and MusicBrainz.
@@ -156,7 +160,7 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
   - `app/`: entry point and the Game / Now playing tabs.
   - `pages/`: `game`, `now-playing` (data loading and layout).
   - `widgets/`: page blocks such as `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`, `artist-info`.
-  - `features/`: user actions used in several places: `join-game`, `pick-device`, `explain-genre`.
+  - `features/`: user actions: `join-game`, `pick-device`, `explain-genre`, `play-original`.
   - `entities/`: `game` (state, points, `useGame`), `song` and `artist` (types and their queries).
   - `shared/`: the API client and UI pieces (`Button`, `Card`, `SourceLink`, `YouTubeVideo`).
 - **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
