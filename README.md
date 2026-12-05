@@ -146,6 +146,33 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
   `brandIcons.ts`; LRCLIB's is drawn as text like its favicon.
 - **Login through `127.0.0.1`.** Spotify allows plain-http redirects only there, hence the ssh tunnel for the Pi.
 
+## Tech debt
+
+Known shortcuts, roughly worst first:
+
+- **A Spotify 429 could stall the tab.** spotipy retries a rate-limited call itself and sleeps for `Retry-After`,
+  while the now-playing cache holds its lock, so every page's poll would wait behind it. Untested; failing fast and
+  showing the last answer would be better.
+- **MusicBrainz calls are serialized under one lock, including the HTTP request.** That keeps the one-per-second
+  rule simple, but a slow or retried request (up to 3 tries, 8 seconds each) holds up every other artist look-up.
+- **Genre descriptions are found by name.** Wikidata's first hit whose description mentions genre, music or style
+  wins, so an ambiguous genre name can show the wrong article. There's no rate limit or retry on Wikidata and
+  Wikipedia calls.
+- **Facts are per artist, first artist only.** Genres and artist info come from the track's first artist, so a
+  feature or a side project shows the main artist's genres, not the song's.
+- **Everything lives in memory.** Game, caches and looked-up songs go on restart (see TODO for keeping them in
+  `/data`).
+- **The video doesn't follow Spotify.** Once started it runs on its own; pausing, skipping or seeking in the app
+  doesn't reach it.
+- **The frontend has no tests,** only type checks and lint. `Lyrics.tsx` and `NowPlaying.tsx` are each about 350
+  lines and hold several components (song info, artist box, video, source links) that could be split out.
+- **Retry logic is ad hoc.** The page retries the artist look-up 3 times every 5 seconds; the backend retries
+  MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
+- **Not checked by hand:** the song-end check (one extra poll when the song should finish), band members and
+  samples on screen for more songs, and the layout on narrow phones.
+- **Icons are pinned copies** of Simple Icons 16.39.0; if a brand changes its mark, `brandIcons.ts` must be
+  updated by hand.
+
 ## Similar apps
 
 ### Open source
