@@ -51,10 +51,14 @@ Around the lyrics it explains the song, each piece from an open source:
 
 - **Genres**: the artist's top three from [MusicBrainz](https://musicbrainz.org) (Spotify no longer gives genres to
   apps like this one). Tap one for a short description from Wikipedia.
-- **The song** (Genius): writers and producers, the first release date when it's earlier than the edition playing,
-  what it samples or covers and who sampled or covered it, and the Genius description. Players, engineers and other
-  credits fold under **All credits**.
-- **The artist**: where they're from, active years and band members (MusicBrainz), and a bio (Genius).
+- **The song** (Genius): all credits (writers, producers, players, engineers), the first release date when it's
+  earlier than the edition playing, what it samples or covers and who sampled or covered it, and the Genius
+  description.
+- **The artist** (labelled Artist or Band): where they're from, active years and band members (MusicBrainz), and a
+  bio (Genius).
+- The song and the artist each fold to one row with a summary ("Sam Hardaker, Sia +2 · first released 2001";
+  "London, United Kingdom · 1997–now"), so the lyrics start near the top; tap to open the whole card. Each stays
+  open or closed for the next songs, remembered in the browser.
 - **The original**: when a compilation, reissue or deluxe edition is playing, the player shows the song's first studio
   album or single on Spotify, and plays it within that album when tapped. Found with Spotify search (live versions,
   takes, mixes and edits don't count); development-mode apps get only 10 results, so a song released very often can
@@ -197,7 +201,8 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   song-end check stay custom.
 - **Phones first.** On a narrow screen Now playing puts larger controls under the slider and adds a mini player at
   the bottom (song, progress, play/pause) instead of a sticky card over the lyrics; the page uses the whole iPhone
-  screen (`viewport-fit=cover`) with safe-area padding.
+  screen (`viewport-fit=cover`) with safe-area padding. The song and artist cards fold to one row each
+  (`FoldCard`, a styled `<details>`, so keyboard and screen readers work), keeping the lyrics near the top.
 - **Frontend in Feature-Sliced layers.** `frontend/src` is split by layer, and each layer only imports from
   the ones below it, file by file (no `index.ts` barrels, which add files and slow Vite's dev reloads):
   - `app/`: entry point, hash routes (home, `#/r/<code>`, `#now`) and the host's header.
@@ -207,7 +212,7 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `explain-genre`, `play-original`.
   - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
     queries).
-  - `shared/`: the API client and UI pieces (`Button`, `Card`, `IconTile`, `InfoHeading`, `SourceLink`,
+  - `shared/`: the API client and UI pieces (`Button`, `Card`, `IconTile`, `FoldCard`, `LongText`, `SourceLink`,
     `YouTubeVideo`).
 - **A domain for the login.** Spotify allows plain-http redirects only to `127.0.0.1`; the Cloudflare tunnel gives
   the Pi an https address, so hosts log in from any device.
