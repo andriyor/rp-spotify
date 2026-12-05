@@ -180,7 +180,7 @@ export function FoldCard({
             {label}
           </span>
           <span className="block truncate text-base font-semibold text-zinc-100">{title}</span>
-          {summary && <span className="block truncate text-zinc-400">{summary}</span>}
+          {summary && <span className="line-clamp-2 block text-zinc-400">{summary}</span>}
         </span>
         <ChevronDown className="size-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
       </summary>

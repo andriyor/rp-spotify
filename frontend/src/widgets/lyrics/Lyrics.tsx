@@ -99,7 +99,8 @@ export function Lyrics({
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
-      <Card className="flex flex-col gap-4">
+      {/* min-w-0: a grid item otherwise grows to its widest line (a card's one-line summary) and runs off a phone. */}
+      <Card className="flex min-w-0 flex-col gap-4">
         {before}
 
         {data.lines.length === 0 ? (
