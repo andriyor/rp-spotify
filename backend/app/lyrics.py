@@ -4,6 +4,7 @@ import difflib
 import re
 import unicodedata
 import requests
+import yaml
 
 from app.cache import MISS, Cache, Store
 
@@ -35,6 +36,8 @@ RELATION_LABELS = {
 HIDDEN_RELATIONS = {"translations", "translation_of", "unknown"}
 
 LRC_TAG = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
+# LRC marks an instrumental break with a blank line; LRCLIB's word-timed file doesn't, so a pause this long gets one.
+INSTRUMENTAL_GAP_MS = 10_000
 
 
 def parse_lrc(text: str) -> list[dict]:
@@ -47,6 +50,22 @@ def parse_lrc(text: str) -> list[dict]:
         words = LRC_TAG.sub("", raw).strip()
         lines += [{"t_ms": round((int(m) * 60 + float(s)) * 1000), "text": words} for m, s in tags]
     return sorted(lines, key=lambda line: line["t_ms"])
+
+
+def parse_lyricsfile(text: str) -> list[dict] | None:
+    """Lines with each word's start time from LRCLIB's word-timed lyrics file (YAML); None if it can't be read."""
+    try:
+        rows = sorted(yaml.safe_load(text)["lines"], key=lambda row: row["start_ms"])
+        lines = []
+        for row, after in zip(rows, rows[1:] + [None]):
+            words = [{"t_ms": int(w["start_ms"]), "text": str(w["text"])} for w in row.get("words") or []]
+            lines.append({"t_ms": int(row["start_ms"]), "text": str(row["text"]).strip(), "words": words})
+            end = row.get("end_ms")
+            if after and end is not None and after["start_ms"] - end >= INSTRUMENTAL_GAP_MS:
+                lines.append({"t_ms": int(end), "text": ""})
+        return lines or None
+    except (yaml.YAMLError, KeyError, TypeError, ValueError, AttributeError):
+        return None
 
 
 def normalize(text: str) -> str:
@@ -118,7 +137,7 @@ class Lyrics:
     def __init__(self, genius_token: str | None, session: requests.Session | None = None, store: Store | None = None):
         self.genius_token = genius_token
         self.http = session or requests.Session()
-        self.cache = Cache("lyrics", CACHE_SIZE, store)
+        self.cache = Cache("lyrics-v2", CACHE_SIZE, store)  # v2: per-word times
         self.bios = Cache("bio", CACHE_SIZE, store)
 
     def cached(self, track_id: str) -> dict | None:
@@ -200,7 +219,8 @@ class Lyrics:
             found = next(
                 (
                     x
-                    for x in r.json()
+                    # Word-timed lyrics first, when several versions fit.
+                    for x in sorted(r.json(), key=lambda x: not x.get("hasWordSync"))
                     if abs((x.get("duration") or 0) - duration_s) <= 2 and (x.get("syncedLyrics") or x.get("plainLyrics"))
                 ),
                 None,
@@ -208,6 +228,8 @@ class Lyrics:
         if not found:
             return [], False, None
         url = f"https://lrclib.net/tracks/{found['id']}" if found.get("id") else None
+        if found.get("hasWordSync") and found.get("lyricsfile") and (lines := parse_lyricsfile(found["lyricsfile"])):
+            return lines, True, url
         if found.get("syncedLyrics"):
             return parse_lrc(found["syncedLyrics"]), True, url
         plain = found.get("plainLyrics") or ""

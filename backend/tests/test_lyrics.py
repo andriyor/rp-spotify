@@ -1,6 +1,6 @@
 import requests
 
-from app.lyrics import Lyrics, clean_title, match_annotations, normalize, parse_lrc
+from app.lyrics import Lyrics, clean_title, match_annotations, normalize, parse_lrc, parse_lyricsfile
 
 
 def ref(fragment, text="meaning"):
@@ -15,6 +15,52 @@ def test_parse_lrc_sorts_and_repeats_multi_tag_lines():
         {"t_ms": 12500, "text": "Second"},
         {"t_ms": 20000, "text": "Hook"},
     ]
+
+
+WORD_FILE = """
+lines:
+- text: Second line
+  start_ms: 30000
+  end_ms: 31000
+  words: [{text: 'Second ', start_ms: 30000}, {text: line, start_ms: 30500}]
+- text: 'Ticking away '
+  start_ms: 1000
+  end_ms: 2000
+  words: [{text: 'Ticking ', start_ms: 1000}, {text: away, start_ms: 1400}]
+- text: Close after
+  start_ms: 5000
+  end_ms: 6000
+  words: [{text: Close after, start_ms: 5000}]
+"""
+
+
+def test_parse_lyricsfile_keeps_word_times_and_marks_long_breaks():
+    lines = parse_lyricsfile(WORD_FILE)
+    assert lines == [
+        {"t_ms": 1000, "text": "Ticking away", "words": [{"t_ms": 1000, "text": "Ticking "}, {"t_ms": 1400, "text": "away"}]},
+        {"t_ms": 5000, "text": "Close after", "words": [{"t_ms": 5000, "text": "Close after"}]},
+        {"t_ms": 6000, "text": ""},  # 24 s until the next line: an instrumental break
+        {"t_ms": 30000, "text": "Second line", "words": [{"t_ms": 30000, "text": "Second "}, {"t_ms": 30500, "text": "line"}]},
+    ]
+
+
+def test_parse_lyricsfile_gives_up_on_unreadable_files():
+    assert parse_lyricsfile("lines: [{text: no times}]") is None
+    assert parse_lyricsfile("::: not yaml [") is None
+    assert parse_lyricsfile("") is None
+
+
+def test_word_timed_lyrics_are_preferred_over_lrc():
+    lrclib = {
+        "id": 7,
+        "hasWordSync": True,
+        "lyricsfile": WORD_FILE,
+        "syncedLyrics": "[00:01.00]Ticking away",
+    }
+    lyrics = Lyrics(None, session=FakeHttp({"/api/get": FakeResponse(lrclib)}))
+    data = lyrics.get("t1", ["Pink Floyd"], "Time", "The Dark Side of the Moon", 423000)
+    assert data["synced"] is True
+    assert data["lines"][0]["words"][1] == {"t_ms": 1400, "text": "away"}
 
 
 def test_normalize_ignores_case_quotes_punctuation_and_accents():
