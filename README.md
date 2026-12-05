@@ -110,7 +110,9 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - Now playing asks for the position every 3.5 seconds (and once when the song should end) and counts forward in
   between. The server asks Spotify at most every 2 seconds however many pages are open, so a pause or skip from
   another app can take a few seconds to show; the tab's own controls show at once. The first look-up of a song takes a few seconds
-  (Genius is the slow part); results are kept in memory for the last 100 songs and lost on restart. Lyrics are
+  (Genius is the slow part); results are saved in a SQLite file (`/data/cache.db` in
+  Docker, `backend/.cache.db` locally, or `CACHE_PATH`), so restarts and deploys keep them, and looked up again after
+  30 days, since Genius notes and credits grow over time. Delete the file to start fresh. Lyrics are
   matched to the Spotify track by artist, title, album and length (within 2 seconds).
 - A librespot device only appears in the Web API device list after it has been used once (pick it from a
   Spotify app).
@@ -137,8 +139,9 @@ with credentials in `backend/.env`, the token in the `spotify-data` volume, and 
 - **Fuzzy line matching.** Genius notes are tied to lyric fragments, which rarely match LRCLIB's lines exactly;
   they're matched word by word (`difflib`, 80% similar) and retried without bracketed ad-libs. Only reviewed
   (accepted or verified) Genius notes are shown.
-- **Caches that don't hide outages.** Results are cached in memory (100 songs, 500 artists and genres), including
-  "not found", but a network error is never cached, so the next look-up retries. MusicBrainz is called at most once
+- **Caches that don't hide outages.** Results are cached in memory (100 songs, 500 artists and genres) and in one
+  SQLite file next to the Spotify token (Python's built-in `sqlite3`, no database server), including "not found",
+  but a network error is never cached, so the next look-up retries. MusicBrainz is called at most once
   a second with the User-Agent it requires, and retried when it answers 503.
 - **YouTube without the YouTube API.** The video id comes from Genius's media list, so there's no key or quota;
   the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
@@ -160,8 +163,8 @@ Known shortcuts, roughly worst first:
   Wikipedia calls.
 - **Facts are per artist, first artist only.** Genres and artist info come from the track's first artist, so a
   feature or a side project shows the main artist's genres, not the song's.
-- **Everything lives in memory.** Game, caches and looked-up songs go on restart (see TODO for keeping them in
-  `/data`).
+- **The game lives in memory.** Scores, players and playlist go on restart (see the Game TODO); looked-up songs are
+  kept on disk. The disk cache never shrinks: old rows are refreshed on use, never deleted.
 - **The video doesn't follow Spotify.** Once started it runs on its own; pausing, skipping or seeking in the app
   doesn't reach it.
 - **The frontend has no tests,** only type checks and lint. `Lyrics.tsx` and `NowPlaying.tsx` are each about 350
@@ -241,7 +244,7 @@ for private use with your own account; don't run it publicly or for a business.
 - [ ] A timing offset per song, for LRCLIB lyrics that run early or late.
 - [ ] Word-by-word highlighting where LRCLIB has enhanced (per-word) timings.
 - [ ] A fallback when LRCLIB has no lyrics: Genius's API has no lyrics text, so this needs another source.
-- [ ] Keep looked-up lyrics in `/data` so restarts and deploys don't make every song slow again.
+- [x] Keep looked-up lyrics, artists and genres in `/data` so restarts and deploys don't make every song slow again.
 - [ ] Push updates to open pages instead of each page polling every 3.5 seconds, so a change made in another
   Spotify app shows at once.
 - [ ] A full-screen lyrics view for a TV or tablet, and a check of the layout on narrow phones.

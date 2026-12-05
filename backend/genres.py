@@ -5,11 +5,11 @@ Spotify no longer returns genres to development-mode apps, so these come from op
 
 import threading
 import time
-from collections import OrderedDict
 from urllib.parse import quote
 
 import requests
 
+from cache import MISS, Cache, Store
 from lyrics import normalize
 
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
@@ -24,12 +24,12 @@ TRIES = 3
 
 
 class MusicBrainz:
-    def __init__(self, session: requests.Session | None = None, sleep=time.sleep, clock=time.monotonic):
+    def __init__(self, session: requests.Session | None = None, sleep=time.sleep, clock=time.monotonic, store: Store | None = None):
         self.http = session or requests.Session()
         self.sleep, self.clock = sleep, clock
         self.lock = threading.Lock()
         self.last_call = -MIN_INTERVAL_S
-        self.cache: OrderedDict[str, list[str]] = OrderedDict()
+        self.cache = Cache("artist", CACHE_SIZE, store)
 
     def _get(self, path: str, **params) -> dict:
         for attempt in range(TRIES):
@@ -51,9 +51,8 @@ class MusicBrainz:
         {} if MusicBrainz doesn't know the artist, None if the lookup failed (not cached, so asking again retries).
         """
         key = normalize(name)
-        if key in self.cache:
-            self.cache.move_to_end(key)
-            return self.cache[key]
+        if (hit := self.cache.get(key)) is not MISS:
+            return hit
         try:
             query = 'artist:"{}"'.format(name.replace("\\", "\\\\").replace('"', '\\"'))
             found = self._get("/artist/", query=query, limit=5)["artists"]
@@ -81,9 +80,7 @@ class MusicBrainz:
                 }
         except (requests.RequestException, KeyError, ValueError):
             return None
-        self.cache[key] = info
-        if len(self.cache) > CACHE_SIZE:
-            self.cache.popitem(last=False)
+        self.cache.put(key, info)
         return info
 
 
@@ -96,9 +93,9 @@ MUSIC_WORDS = ("genre", "music", "style")
 class GenreInfo:
     """A genre's short description: Wikidata finds the genre, its English Wikipedia article gives the summary."""
 
-    def __init__(self, session: requests.Session | None = None):
+    def __init__(self, session: requests.Session | None = None, store: Store | None = None):
         self.http = session or requests.Session()
-        self.cache: OrderedDict[str, dict | None] = OrderedDict()
+        self.cache = Cache("genre", CACHE_SIZE, store)
 
     def _json(self, url: str, **params) -> dict:
         r = self.http.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
@@ -108,9 +105,8 @@ class GenreInfo:
     def describe(self, name: str) -> dict | None:
         """{"name", "summary", "url"}, or None when Wikipedia has no article for it. Raises on network errors."""
         key = normalize(name)
-        if key in self.cache:
-            self.cache.move_to_end(key)
-            return self.cache[key]
+        if (hit := self.cache.get(key)) is not MISS:
+            return hit
         found = self._json(WIKIDATA, action="wbsearchentities", search=name, language="en", type="item", limit=7, format="json")
         item = next(
             (x for x in found.get("search", []) if any(w in (x.get("description") or "").lower() for w in MUSIC_WORDS)),
@@ -124,7 +120,5 @@ class GenreInfo:
                 page = self._json(WIKIPEDIA_SUMMARY + quote(link["title"].replace(" ", "_"), safe=""))
                 if page.get("extract"):
                     info = {"name": name, "summary": page["extract"], "url": link.get("url")}
-        self.cache[key] = info
-        if len(self.cache) > CACHE_SIZE:
-            self.cache.popitem(last=False)
+        self.cache.put(key, info)
         return info

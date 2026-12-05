@@ -3,9 +3,9 @@
 import difflib
 import re
 import unicodedata
-from collections import OrderedDict
-
 import requests
+
+from cache import MISS, Cache, Store
 
 LRCLIB = "https://lrclib.net/api"
 GENIUS = "https://api.genius.com"
@@ -115,17 +115,15 @@ def match_annotations(lines: list[str], referents: list[dict]) -> tuple[list[dic
 class Lyrics:
     """Looks up and caches lyrics and annotations per Spotify track."""
 
-    def __init__(self, genius_token: str | None, session: requests.Session | None = None):
+    def __init__(self, genius_token: str | None, session: requests.Session | None = None, store: Store | None = None):
         self.genius_token = genius_token
         self.http = session or requests.Session()
-        self.cache: OrderedDict[str, dict] = OrderedDict()
-        self.bios: OrderedDict[str, dict | None] = OrderedDict()
+        self.cache = Cache("lyrics", CACHE_SIZE, store)
+        self.bios = Cache("bio", CACHE_SIZE, store)
 
     def cached(self, track_id: str) -> dict | None:
-        if track_id in self.cache:
-            self.cache.move_to_end(track_id)
-            return self.cache[track_id]
-        return None
+        hit = self.cache.get(track_id)
+        return None if hit is MISS else hit
 
     def get(self, track_id: str, artists: list[str], title: str, album: str, duration_ms: int) -> dict:
         if (hit := self.cached(track_id)) is not None:
@@ -158,9 +156,7 @@ class Lyrics:
             except requests.RequestException:
                 failed = True
         if not failed:  # a network hiccup shouldn't stick for the rest of the session
-            self.cache[track_id] = result
-            if len(self.cache) > CACHE_SIZE:
-                self.cache.popitem(last=False)
+            self.cache.put(track_id, result)
         return result
 
     def artist_bio(self, name: str) -> dict | None:
@@ -168,9 +164,8 @@ class Lyrics:
         key = normalize(name)
         if not self.genius_token:
             return None
-        if key in self.bios:
-            self.bios.move_to_end(key)
-            return self.bios[key]
+        if (hit := self.bios.get(key)) is not MISS:
+            return hit
         # Genius search finds songs; the artist is the primary artist of a hit with exactly this name.
         hits = self._genius("/search", q=name)["hits"]
         artist = next(
@@ -183,9 +178,7 @@ class Lyrics:
             text = ((a.get("description") or {}).get("plain") or "").strip()
             if text and text != "?":
                 bio = {"bio": text, "genius_artist_url": a.get("url")}
-        self.bios[key] = bio
-        if len(self.bios) > CACHE_SIZE:
-            self.bios.popitem(last=False)
+        self.bios.put(key, bio)
         return bio
 
     def _lrclib(self, artist: str, title: str, album: str, duration_s: float) -> tuple[list[dict], bool, str | None]:
