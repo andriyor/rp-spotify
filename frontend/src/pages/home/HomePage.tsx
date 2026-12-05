@@ -1,9 +1,7 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AudioLines, Check, Gamepad2, Headphones, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ME_KEY, roomHref, useMe } from "../../entities/host/queries";
+import { roomHref, useMe, useNewRoom } from "../../entities/host/queries";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
-import { api } from "../../shared/api/client";
 import { GITHUB_PATH } from "../../shared/ui/brandIcons";
 import { Button, Card, ErrorBox, HeroIcon, IconTile, Title } from "../../shared/ui/ui";
 
@@ -45,15 +43,8 @@ function Section({
 
 // Hosts log in with Spotify to listen closely or start a game; guests come in through the room link instead.
 export function HomePage() {
-  const queryClient = useQueryClient();
   const me = useMe();
-  const newRoom = useMutation({
-    mutationFn: () => api<{ code: string }>("/api/room", {}),
-    onSuccess: async ({ code }) => {
-      await queryClient.invalidateQueries({ queryKey: ME_KEY });
-      location.hash = roomHref(code);
-    },
-  });
+  const newRoom = useNewRoom();
   if (me.isPending) {
     return (
       <main className="grid min-h-dvh place-items-center text-zinc-400" aria-busy="true">

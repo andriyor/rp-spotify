@@ -1,6 +1,6 @@
 import { House } from "lucide-react";
-import { useEffect, useState } from "react";
-import { roomHref, useMe } from "../entities/host/queries";
+import { type MouseEvent, useEffect, useState } from "react";
+import { roomHref, useMe, useNewRoom } from "../entities/host/queries";
 import { GamePage } from "../pages/game/GamePage";
 import { HomePage } from "../pages/home/HomePage";
 import { NowPlayingPage } from "../pages/now-playing/NowPlayingPage";
@@ -17,10 +17,21 @@ function routeFromHash(): Route {
   return room ? { page: "room", code: room[1] } : { page: "home" };
 }
 
-function TabLink({ active, href, label }: { active: boolean; href: string; label: string }) {
+function TabLink({
+  active,
+  href,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  href: string;
+  label: string;
+  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   return (
     <a
       href={href}
+      onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${active ? "bg-white/15 text-white" : "text-zinc-400 hover:text-zinc-200"}`}
     >
@@ -31,6 +42,8 @@ function TabLink({ active, href, label }: { active: boolean; href: string; label
 
 // Shown away from home: a way back there, and a switch between the game and Now playing.
 function Tabs({ route, room }: { route: Route; room: string | null }) {
+  // Without a room, the Game tab starts one, so it always leads into a game instead of back home.
+  const newRoom = useNewRoom();
   return (
     <nav className="flex items-center gap-2">
       <a
@@ -42,7 +55,20 @@ function Tabs({ route, room }: { route: Route; room: string | null }) {
         <House className="size-4" />
       </a>
       <div className="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10">
-        <TabLink active={route.page === "room"} href={room ? roomHref(room) : "#"} label="Game" />
+        <TabLink
+          active={route.page === "room"}
+          href={room ? roomHref(room) : "#"}
+          label="Game"
+          onClick={
+            room
+              ? undefined
+              : (e) => {
+                  e.preventDefault();
+                  // If it fails, the link's own target (home) still offers "Create a room".
+                  newRoom.mutate(undefined, { onError: () => (location.hash = "") });
+                }
+          }
+        />
         <TabLink active={route.page === "now"} href="#now" label="Now playing" />
       </div>
     </nav>

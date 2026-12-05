@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../../shared/api/client";
 
 export type Me = { name: string; image: string | null; room: string | null };
@@ -19,3 +19,15 @@ export const useMe = () =>
   });
 
 export const roomHref = (code: string) => `#/r/${encodeURIComponent(code)}`;
+
+// A new room for the logged-in host (ending their old one), then into it.
+export function useNewRoom() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ code: string }>("/api/room", {}),
+    onSuccess: async ({ code }) => {
+      await queryClient.invalidateQueries({ queryKey: ME_KEY });
+      location.hash = roomHref(code);
+    },
+  });
+}
