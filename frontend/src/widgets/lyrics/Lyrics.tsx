@@ -41,12 +41,15 @@ export function Lyrics({
   data,
   positionMs,
   onSeek,
+  byWord = true,
   before,
   after,
 }: {
   data: LyricsData;
   positionMs: number;
   onSeek: (ms: number) => void;
+  // Light the current line word by word where it has word times; false lights it whole.
+  byWord?: boolean;
   // Shown in the same card above and below the lines: song and artist facts, the video, source links.
   before?: ReactNode;
   after?: ReactNode;
@@ -120,7 +123,7 @@ export function Lyrics({
                     : "text-zinc-300";
               // The line being sung lights up word by word when LRCLIB has word times.
               const text =
-                i === current && line.words?.length
+                i === current && byWord && line.words?.length
                   ? line.words.map((w, j) => (
                       <span
                         key={j}

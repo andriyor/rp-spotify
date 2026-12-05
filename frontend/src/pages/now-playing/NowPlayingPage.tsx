@@ -2,7 +2,9 @@ import {
   ChevronLeft,
   ChevronRight,
   type LucideIcon,
+  TextAlignStart,
   Timer,
+  WholeWord,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
@@ -147,10 +149,41 @@ function useLyricsOffset(trackId: string) {
   return [offset, change] as const;
 }
 
+const BY_WORD_KEY = "lyrics-by-word";
+
 // The pill both lyrics controls sit in, styled like the page tabs.
 const PILL = "flex items-center rounded-full bg-white/5 p-1 ring-1 ring-white/10";
 const SEGMENT =
   "flex h-8 items-center gap-1.5 rounded-full px-3 font-semibold transition disabled:cursor-default";
+
+// Lines or Words: how the line being sung lights up, for songs with word times. Kept in this browser.
+function HighlightToggle({
+  byWord,
+  onChange,
+}: {
+  byWord: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const option = (on: boolean, Icon: LucideIcon, label: string) => (
+    <button
+      type="button"
+      aria-pressed={byWord === on}
+      title={label}
+      onClick={() => onChange(on)}
+      className={`${SEGMENT} ${byWord === on ? "bg-white/15 text-white" : "text-zinc-400 hover:text-zinc-200"}`}
+    >
+      <Icon className="size-4" />
+      {/* Icons alone on a phone, so both pills fit one row. */}
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </button>
+  );
+  return (
+    <div className={PILL} role="group" aria-label="Highlight the song by">
+      {option(false, TextAlignStart, "Lines")}
+      {option(true, WholeWord, "Words")}
+    </div>
+  );
+}
 
 // ‹ and › move the lyrics earlier or later against the song (left is earlier, like a timeline); the middle shows
 // the shift and resets it.
@@ -205,17 +238,25 @@ function SongLyrics({
   const video = data.youtube_id;
   // Positive: lyrics show ahead of the song; a tapped line seeks back by the same amount.
   const [offset, setOffset] = useLyricsOffset(trackId);
+  const hasWords = data.lines.some((line) => line.words?.length);
+  const [byWord, setByWord] = useState(() => localStorage.getItem(BY_WORD_KEY) !== "off");
+  const changeByWord = (on: boolean) => {
+    setByWord(on);
+    localStorage.setItem(BY_WORD_KEY, on ? "on" : "off");
+  };
   return (
     <Lyrics
       data={data}
       positionMs={positionMs + offset}
       onSeek={(ms) => onSeek(ms - offset)}
+      byWord={byWord}
       before={
         <>
           <SongInfo data={data} />
           {artist && <ArtistCard artist={artist} />}
           {data.synced && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              {hasWords && <HighlightToggle byWord={byWord} onChange={changeByWord} />}
               <OffsetControl offset={offset} onChange={setOffset} />
             </div>
           )}
