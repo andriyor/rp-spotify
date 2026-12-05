@@ -114,6 +114,10 @@ def routes(hits):
                         "producer_artists": [],
                         "custom_performances": [{"label": "Bass", "artists": [{"name": "Tom Lark"}]}],
                         "release_date": "2001-08-06",
+                        "media": [
+                            {"provider": "spotify", "url": "https://open.spotify.com/track/x"},
+                            {"provider": "youtube", "url": "https://www.youtube.com/watch?v=ZIka1GZXZUc"},
+                        ],
                         "release_date_for_display": "August 6, 2001",
                         "song_relationships": [
                             {"relationship_type": "samples", "songs": [{"full_title": "Old Tune by Someone", "url": "https://genius.com/old"}]},
@@ -136,6 +140,7 @@ def test_lyrics_with_matched_annotations_and_description():
     assert out["description"] == "A song about patience." and out["genius_url"] == "https://genius.com/song"
     assert out["credits"] == [{"label": "Written by", "names": ["Mara Vale", "Ines Roe"]}, {"label": "Bass", "names": ["Tom Lark"]}]
     assert out["released"] == {"date": "August 6, 2001", "year": "2001"}
+    assert out["youtube_id"] == "ZIka1GZXZUc"
     # empty relations and translations are left out
     assert out["relations"] == [{"type": "Samples", "songs": [{"title": "Old Tune by Someone", "url": "https://genius.com/old"}]}]
 
@@ -212,3 +217,12 @@ def test_artist_bio_only_for_the_exact_artist():
     lyr.artist_bio("mara vale")
     assert len(http.calls) == calls
     assert Lyrics(None, http).artist_bio("Mara Vale") is None
+
+
+def test_youtube_id_only_from_a_well_formed_link():
+    from lyrics import YOUTUBE_ID
+
+    assert YOUTUBE_ID.search("https://youtu.be/ZIka1GZXZUc").group(1) == "ZIka1GZXZUc"
+    assert YOUTUBE_ID.search("http://www.youtube.com/watch?feature=x&v=ZIka1GZXZUc").group(1) == "ZIka1GZXZUc"
+    assert YOUTUBE_ID.search('https://www.youtube.com/watch?v=ZIka1GZXZUc"><script>').group(1) == "ZIka1GZXZUc"
+    assert YOUTUBE_ID.search("https://www.youtube.com/watch?v=short") is None

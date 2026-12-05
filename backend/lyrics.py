@@ -17,6 +17,8 @@ MAX_REFERENT_PAGES = 5
 SHOWN_CLASSIFICATIONS = {"accepted", "verified"}
 
 MAX_RELATED = 10
+# Strict 11-character id: it ends up in an iframe URL.
+YOUTUBE_ID = re.compile(r"(?:youtube\.com/watch\?(?:.*&)?v=|youtu\.be/)([\w-]{11})(?![\w-])")
 RELATION_LABELS = {
     "samples": "Samples",
     "sampled_in": "Sampled in",
@@ -144,6 +146,7 @@ class Lyrics:
             "credits": [],
             "released": None,
             "relations": [],
+            "youtube_id": None,
         }
         if self.genius_token:
             try:
@@ -277,4 +280,8 @@ class Lyrics:
             if song.get("release_date")
             else None,
             "relations": relations,
+            "youtube_id": next(
+                (m.group(1) for x in song.get("media") or [] if x.get("provider") == "youtube" and (m := YOUTUBE_ID.search(x.get("url") or ""))),
+                None,
+            ),
         }

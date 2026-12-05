@@ -17,33 +17,52 @@ function currentLine(data: LyricsData, positionMs: number): number {
   return current
 }
 
-function SourceLink({ href, source, label }: { href: string; source: 'genius' | 'musicbrainz' | 'lrclib'; label?: string }) {
+type Source = 'genius' | 'musicbrainz' | 'lrclib' | 'youtube'
+const PILL =
+  'inline-flex w-fit items-center gap-2 rounded-full bg-white/5 py-1 pr-3 pl-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white'
+
+function BrandMark({ source }: { source: Source }) {
   const icon = BRAND_ICONS[source]
+  // The mark on a tile of the brand's colour, like the apps' own icons: readable on the dark theme.
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex w-fit items-center gap-2 rounded-full bg-white/5 py-1 pr-3 pl-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
-    >
-      {/* The mark on a tile of the brand's colour, like the apps' own icons: readable on the dark theme. */}
-      <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full ring-1 ring-white/20" style={{ background: icon.color }}>
-        {icon.path ? (
-          <svg viewBox="0 0 24 24" className="size-3" fill={icon.ink}>
-            <path d={icon.path} />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" className="size-4" fill={icon.ink} fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="system-ui, sans-serif">
-            {icon.text?.map((t, i) => (
-              <text key={t} x="12" y={11 + i * 8}>
-                {t}
-              </text>
-            ))}
-          </svg>
-        )}
-      </span>
-      <span>{label ?? `On ${icon.name}`}</span>
+  <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full ring-1 ring-white/20" style={{ background: icon.color }}>
+    {icon.path ? (
+      <svg viewBox="0 0 24 24" className="size-3" fill={icon.ink}>
+        <path d={icon.path} />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" className="size-4" fill={icon.ink} fontSize="9" fontWeight="800" textAnchor="middle" fontFamily="system-ui, sans-serif">
+        {icon.text?.map((t, i) => (
+          <text key={t} x="12" y={11 + i * 8}>
+            {t}
+          </text>
+        ))}
+      </svg>
+    )}
+  </span>
+  )
+}
+
+function SourceLink({ href, source, label }: { href: string; source: Source; label?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={PILL}>
+      <BrandMark source={source} />
+      <span>{label ?? `On ${BRAND_ICONS[source].name}`}</span>
     </a>
+  )
+}
+
+// Shown ready but not playing; if started it's muted, since Spotify is already playing the sound.
+function Video({ id }: { id: string }) {
+  return (
+    <iframe
+      title="Music video"
+      src={`https://www.youtube-nocookie.com/embed/${id}?mute=1&playsinline=1`}
+      allow="encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+      loading="lazy"
+      className="aspect-video w-full rounded-2xl bg-black"
+    />
   )
 }
 
@@ -306,10 +325,13 @@ export function Lyrics({
           </details>
         )}
 
-        {(data.genius_url || data.lrclib_url) && (
+        {data.youtube_id && <Video id={data.youtube_id} />}
+
+        {(data.genius_url || data.lrclib_url || data.youtube_id) && (
           <div className="flex flex-wrap gap-4">
             {data.genius_url && <SourceLink href={data.genius_url} source="genius" label="This song on Genius" />}
             {data.lrclib_url && <SourceLink href={data.lrclib_url} source="lrclib" label="Lyrics on LRCLIB" />}
+            {data.youtube_id && <SourceLink href={`https://www.youtube.com/watch?v=${data.youtube_id}`} source="youtube" label="Video on YouTube" />}
           </div>
         )}
       </Card>
