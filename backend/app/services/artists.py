@@ -26,11 +26,19 @@ def distinct_genres(genres: list[str]) -> list[str]:
     """Drop a broad genre that a narrower one already names: "rock" beside "progressive rock". Whole words only, so
     "electronic" stays beside "electronica"."""
     return [g for g in genres if not any(other.casefold().endswith(f" {g.casefold()}") for other in genres)]
+
+
 TRIES = 3
 
 
 class MusicBrainz:
-    def __init__(self, session: requests.Session | None = None, sleep=time.sleep, clock=time.monotonic, store: Store | None = None):
+    def __init__(
+        self,
+        session: requests.Session | None = None,
+        sleep=time.sleep,
+        clock=time.monotonic,
+        store: Store | None = None,
+    ):
         self.http = session or requests.Session()
         self.sleep, self.clock = sleep, clock
         self.lock = threading.Lock()
@@ -44,7 +52,9 @@ class MusicBrainz:
                 if wait > 0:
                     self.sleep(wait)
                 self.last_call = self.clock()
-                r = self.http.get(f"{MUSICBRAINZ}{path}", params={**params, "fmt": "json"}, headers=HEADERS, timeout=TIMEOUT)
+                r = self.http.get(
+                    f"{MUSICBRAINZ}{path}", params={**params, "fmt": "json"}, headers=HEADERS, timeout=TIMEOUT
+                )
             # 503 is MusicBrainz being busy or rate limiting; the next try comes a second later.
             if r.status_code != 503 or attempt == TRIES - 1:
                 break
@@ -79,12 +89,17 @@ class MusicBrainz:
                     "ended": bool(life.get("ended")),
                     "musicbrainz_url": f"https://musicbrainz.org/artist/{match['id']}",
                     "members": [
-                        {"name": r["artist"]["name"], "begin": r.get("begin"), "end": r.get("end"), "ended": bool(r.get("ended"))}
+                        {
+                            "name": r["artist"]["name"],
+                            "begin": r.get("begin"),
+                            "end": r.get("end"),
+                            "ended": bool(r.get("ended")),
+                        }
                         for r in a.get("relations", [])
                         if r.get("type") == "member of band" and r.get("direction") == "backward"
                     ],
                 }
-        except (requests.RequestException, KeyError, ValueError):
+        except requests.RequestException, KeyError, ValueError:
             return None
         self.cache.put(key, info)
         return info
@@ -113,14 +128,23 @@ class GenreInfo:
         key = normalize(name)
         if (hit := self.cache.get(key)) is not MISS:
             return hit
-        found = self._json(WIKIDATA, action="wbsearchentities", search=name, language="en", type="item", limit=7, format="json")
+        found = self._json(
+            WIKIDATA, action="wbsearchentities", search=name, language="en", type="item", limit=7, format="json"
+        )
         item = next(
             (x for x in found.get("search", []) if any(w in (x.get("description") or "").lower() for w in MUSIC_WORDS)),
             None,
         )
         info = None
         if item:
-            entity = self._json(WIKIDATA, action="wbgetentities", ids=item["id"], props="sitelinks/urls", sitefilter="enwiki", format="json")
+            entity = self._json(
+                WIKIDATA,
+                action="wbgetentities",
+                ids=item["id"],
+                props="sitelinks/urls",
+                sitefilter="enwiki",
+                format="json",
+            )
             link = entity["entities"][item["id"]].get("sitelinks", {}).get("enwiki")
             if link:
                 page = self._json(WIKIPEDIA_SUMMARY + quote(link["title"].replace(" ", "_"), safe=""))

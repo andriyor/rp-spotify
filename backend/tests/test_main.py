@@ -63,7 +63,11 @@ def app(monkeypatch):
     # Entering the client runs the lifespan: fresh services with no hosts or rooms. Clients made in a test share them.
     with TestClient(main.app):
         state = main.app.state
-        monkeypatch.setattr(state.hosts, "exchange", lambda code: ({"access_token": "a", "expires_at": 9e9}, {"id": code, "display_name": code.title()}))
+        monkeypatch.setattr(
+            state.hosts,
+            "exchange",
+            lambda code: ({"access_token": "a", "expires_at": 9e9}, {"id": code, "display_name": code.title()}),
+        )
         monkeypatch.setattr(state.hosts, "_host", wrap_host(state.hosts._host))
         monkeypatch.setattr(state.lyrics, "get", lambda *a: {"lines": [{"t_ms": 0, "text": "la"}]})
         yield main
@@ -99,7 +103,14 @@ def test_login_needs_the_state_it_started_with(app):
 
 def test_host_routes_need_a_login(app):
     c = TestClient(main.app)
-    for path in ["/api/me", "/api/now-playing", "/api/devices", f"/api/lyrics?track_id={TRACK}", "/api/artist?name=x", "/api/genre?name=x"]:
+    for path in [
+        "/api/me",
+        "/api/now-playing",
+        "/api/devices",
+        f"/api/lyrics?track_id={TRACK}",
+        "/api/artist?name=x",
+        "/api/genre?name=x",
+    ]:
         assert c.get(path).status_code == 401, path
     for path in ["/api/room", "/api/player/next", "/api/seek"]:
         assert c.post(path, json={"position_ms": 0}).status_code == 401, path
@@ -116,12 +127,20 @@ def test_host_creates_a_room_and_a_guest_joins_with_the_code(app):
     s = guest.get(f"/api/rooms/{code}/state", params={"player_id": pid}).json()
     assert s["joined"] and not s["is_host"]
     # The guest can't use the host's Spotify settings or the Now playing tab.
-    assert guest.post(f"/api/rooms/{code}/playlist", json={"player_id": pid, "url": f"spotify:playlist:{ID}"}).status_code == 401
+    assert (
+        guest.post(f"/api/rooms/{code}/playlist", json={"player_id": pid, "url": f"spotify:playlist:{ID}"}).status_code
+        == 401
+    )
     assert guest.get("/api/now-playing").status_code == 401
 
     host_pid = host.post(f"/api/rooms/{code}/join", json={"name": "Alice"}).json()["player_id"]
     assert host.get(f"/api/rooms/{code}/state").json()["is_host"]
-    assert host.post(f"/api/rooms/{code}/playlist", json={"player_id": host_pid, "url": f"spotify:playlist:{ID}"}).status_code == 200
+    assert (
+        host.post(
+            f"/api/rooms/{code}/playlist", json={"player_id": host_pid, "url": f"spotify:playlist:{ID}"}
+        ).status_code
+        == 200
+    )
     # Anyone in the room plays the rounds.
     assert guest.post(f"/api/rooms/{code}/next", json={"player_id": pid}).status_code == 200
 

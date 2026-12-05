@@ -20,7 +20,9 @@ SPOTIFY_ERRORS = (spotipy.SpotifyException, SpotifyOauthError, requests.RequestE
 
 
 # Recordings other than the studio one; a remaster is the same recording, so it isn't listed.
-OTHER_RECORDING = re.compile(r"\b(live|demo|take|mix|remix|edit|version|acoustic|instrumental|karaoke|session|rehearsal)\b", re.I)
+OTHER_RECORDING = re.compile(
+    r"\b(live|demo|take|mix|remix|edit|version|acoustic|instrumental|karaoke|session|rehearsal)\b", re.I
+)
 # Same song, but a few seconds longer or shorter (fades, silence) still counts.
 SAME_LENGTH_MS = 20_000
 
@@ -210,7 +212,9 @@ class SpotifyMusic:
         result = {
             "is_playing": bool(p.get("is_playing")),
             "progress_ms": p.get("progress_ms") or 0,
-            "device": {"id": device["id"], "name": device["name"], "type": device.get("type", "")} if device.get("id") else None,
+            "device": {"id": device["id"], "name": device["name"], "type": device.get("type", "")}
+            if device.get("id")
+            else None,
             "track": item
             and {
                 "id": item["id"],

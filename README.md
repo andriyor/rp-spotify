@@ -96,12 +96,14 @@ Open http://127.0.0.1:5173 (not `localhost`), log in with Spotify, create a room
 it as a player, open the room link in a private window. Host tokens are saved in `backend/.tokens/`, one file
 per account (`TOKEN_DIR`).
 
-Checks:
+Checks (the backend is formatted and linted with ruff, the frontend with oxfmt and oxlint):
 
 ```sh
-cd backend && uv run pytest
-cd frontend && pnpm exec tsc -b && pnpm lint
+cd backend && uv run ruff format --check && uv run ruff check && uv run pytest
+cd frontend && pnpm fmt:check && pnpm exec tsc -b && pnpm lint
 ```
+
+Format: `uv run ruff format` in `backend`, `pnpm fmt` in `frontend`.
 
 ## Deploy (on the Pi)
 

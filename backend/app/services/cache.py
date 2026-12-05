@@ -18,12 +18,16 @@ class Store:
         self.clock = clock
         self.lock = threading.Lock()  # one connection shared by the server's worker threads
         self.db = sqlite3.connect(path, check_same_thread=False)
-        self.db.execute("CREATE TABLE IF NOT EXISTS cache (kind TEXT, key TEXT, value TEXT, saved_at REAL, PRIMARY KEY (kind, key))")
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS cache (kind TEXT, key TEXT, value TEXT, saved_at REAL, PRIMARY KEY (kind, key))"
+        )
         self.db.commit()
 
     def get(self, kind: str, key: str):
         with self.lock:
-            row = self.db.execute("SELECT value, saved_at FROM cache WHERE kind = ? AND key = ?", (kind, key)).fetchone()
+            row = self.db.execute(
+                "SELECT value, saved_at FROM cache WHERE kind = ? AND key = ?", (kind, key)
+            ).fetchone()
         if not row or self.clock() - row[1] > MAX_AGE_S:
             return MISS
         return json.loads(row[0])

@@ -43,7 +43,9 @@ def callback(
     try:
         session = hosts.login(code)
     except (spotipy.SpotifyException, SpotifyOauthError, requests.RequestException) as e:
-        raise HTTPException(403, "Spotify didn't accept this account. The app owner has to add it in the Spotify dashboard.") from e
+        raise HTTPException(
+            403, "Spotify didn't accept this account. The app owner has to add it in the Spotify dashboard."
+        ) from e
     response = RedirectResponse("/")
     set_cookie(response, "session", session, MAX_AGE_S, settings.secure_cookies)
     response.delete_cookie("oauth_state")

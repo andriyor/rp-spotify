@@ -2,6 +2,7 @@
 
 import difflib
 import re
+
 import requests
 import yaml
 
@@ -57,14 +58,14 @@ def parse_lyricsfile(text: str) -> list[dict] | None:
     try:
         rows = sorted(yaml.safe_load(text)["lines"], key=lambda row: row["start_ms"])
         lines = []
-        for row, after in zip(rows, rows[1:] + [None]):
+        for row, after in zip(rows, rows[1:] + [None], strict=True):
             words = [{"t_ms": int(w["start_ms"]), "text": str(w["text"])} for w in row.get("words") or []]
             lines.append({"t_ms": int(row["start_ms"]), "text": str(row["text"]).strip(), "words": words})
             end = row.get("end_ms")
             if after and end is not None and after["start_ms"] - end >= INSTRUMENTAL_GAP_MS:
                 lines.append({"t_ms": int(end), "text": ""})
         return lines or None
-    except (yaml.YAMLError, KeyError, TypeError, ValueError, AttributeError):
+    except yaml.YAMLError, KeyError, TypeError, ValueError, AttributeError:
         return None
 
 
@@ -84,7 +85,7 @@ def _best_spans(words: list[str], fragment: list[str]) -> list[tuple[int, int]]:
             candidates.append((m.ratio(), i + blocks[0].b, i + blocks[-1].b + blocks[-1].size - 1))
     spans = []
     for _, first, last in sorted(candidates, reverse=True):
-        if all(last < f or first > l for f, l in spans):
+        if all(last < start or first > end for start, end in spans):
             spans.append((first, last))
     return sorted(spans)
 
@@ -111,8 +112,8 @@ def match_annotations(lines: list[str], referents: list[dict]) -> tuple[list[dic
                 break
         if spans:  # a chorus annotation shows at every repeat
             placed += [
-                {"id": i, "start": line_of[f], "end": line_of[l], "text": ref["text"], "url": ref["url"]}
-                for f, l in spans
+                {"id": i, "start": line_of[start], "end": line_of[end], "text": ref["text"], "url": ref["url"]}
+                for start, end in spans
             ]
         else:
             unplaced.append({"id": i, "fragment": ref["fragment"], "text": ref["text"], "url": ref["url"]})
@@ -176,7 +177,11 @@ class Lyrics:
         # Genius search finds songs; the artist is the primary artist of a hit with exactly this name.
         hits = self._genius("/search", q=name)["hits"]
         artist = next(
-            (h["result"]["primary_artist"] for h in hits if normalize(h["result"].get("primary_artist", {}).get("name", "")) == key),
+            (
+                h["result"]["primary_artist"]
+                for h in hits
+                if normalize(h["result"].get("primary_artist", {}).get("name", "")) == key
+            ),
             None,
         )
         bio = None
@@ -209,7 +214,8 @@ class Lyrics:
                     x
                     # Word-timed lyrics first, when several versions fit.
                     for x in sorted(r.json(), key=lambda x: not x.get("hasWordSync"))
-                    if abs((x.get("duration") or 0) - duration_s) <= 2 and (x.get("syncedLyrics") or x.get("plainLyrics"))
+                    if abs((x.get("duration") or 0) - duration_s) <= 2
+                    and (x.get("syncedLyrics") or x.get("plainLyrics"))
                 ),
                 None,
             )
@@ -265,18 +271,27 @@ class Lyrics:
         song = self._genius(f"/songs/{song_id}", text_format="plain")["song"]
         text = ((song.get("description") or {}).get("plain") or "").strip()
         names = lambda artists: [a["name"] for a in artists or [] if a.get("name")]  # noqa: E731
-        credits = [("Written by", names(song.get("writer_artists"))), ("Produced by", names(song.get("producer_artists")))]
+        credits = [
+            ("Written by", names(song.get("writer_artists"))),
+            ("Produced by", names(song.get("producer_artists"))),
+        ]
         credits += [(c.get("label", ""), names(c.get("artists"))) for c in song.get("custom_performances") or []]
         relations = [
             {
-                "type": RELATION_LABELS.get(r["relationship_type"], r["relationship_type"].replace("_", " ").capitalize()),
+                "type": RELATION_LABELS.get(
+                    r["relationship_type"], r["relationship_type"].replace("_", " ").capitalize()
+                ),
                 "songs": [{"title": x["full_title"], "url": x.get("url")} for x in r["songs"][:MAX_RELATED]],
             }
             for r in song.get("song_relationships") or []
             if r.get("songs") and r.get("relationship_type") not in HIDDEN_RELATIONS
         ]
         video = next(
-            (m.group(1) for x in song.get("media") or [] if x.get("provider") == "youtube" and (m := YOUTUBE_ID.search(x.get("url") or ""))),
+            (
+                m.group(1)
+                for x in song.get("media") or []
+                if x.get("provider") == "youtube" and (m := YOUTUBE_ID.search(x.get("url") or ""))
+            ),
             None,
         )
         return {
@@ -291,7 +306,8 @@ class Lyrics:
         }
 
     def _embeddable(self, video_id: str) -> bool:
-        """YouTube's oEmbed answers 4xx for a removed, private or not-embeddable video, so the page can search instead."""
+        """YouTube's oEmbed answers 4xx for a removed, private or not-embeddable video, so the page can search
+        instead."""
         try:
             r = self.http.get(
                 "https://www.youtube.com/oembed",

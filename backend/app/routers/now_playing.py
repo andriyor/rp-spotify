@@ -72,7 +72,7 @@ def get_artist(
         raise HTTPException(502, "MusicBrainz didn't answer, try again")
     try:
         bio = lyrics.artist_bio(name)
-    except (requests.RequestException, KeyError, ValueError):
+    except requests.RequestException, KeyError, ValueError:
         bio = None  # the facts are still worth showing
     return {"name": name, **facts, **(bio or {})}
 
@@ -81,7 +81,7 @@ def get_artist(
 def describe_genre(_: CurrentHost, genre_info: GenreInfoDep, name: str = Query(min_length=1, max_length=100)):
     try:
         info = genre_info.describe(name)
-    except (requests.RequestException, KeyError, ValueError):
+    except requests.RequestException, KeyError, ValueError:
         raise HTTPException(502, "Wikipedia didn't answer, try again") from None
     if info is None:
         raise HTTPException(404, f"No Wikipedia article found for {name}")

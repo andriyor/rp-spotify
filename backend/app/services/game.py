@@ -141,7 +141,9 @@ class Game:
             self._tick()
             self._check_player(pid)
             if self.phase != "playing":
-                raise AppError(409, "Too late, someone buzzed first" if self.phase == "buzzed" else "No song is playing")
+                raise AppError(
+                    409, "Too late, someone buzzed first" if self.phase == "buzzed" else "No song is playing"
+                )
             if pid in self.passed:
                 raise AppError(409, "You already gave up this round")
             elapsed = self.clock() - self.started_at

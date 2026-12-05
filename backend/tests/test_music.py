@@ -1,15 +1,21 @@
 import pytest
 import spotipy
 
-from app.services import music
 from app.errors import AppError
+from app.services import music
 from app.services.music import SpotifyMusic
 
 PID = "p" * 22
 
 
 def track(n):
-    return {"type": "track", "name": f"T{n}", "uri": f"spotify:track:{n}", "artists": [{"name": "A"}], "album": {"images": []}}
+    return {
+        "type": "track",
+        "name": f"T{n}",
+        "uri": f"spotify:track:{n}",
+        "artists": [{"name": "A"}],
+        "album": {"images": []},
+    }
 
 
 class FakeSp:
@@ -44,7 +50,12 @@ class FakeSp:
         self.device_used = device_id
         self.played.append(uris[0] if uris else context_uri)
         if context_uri:
-            self.current = {"item": track(9), "context": {"uri": context_uri}, "device": {"id": "pi"}, "progress_ms": 300}
+            self.current = {
+                "item": track(9),
+                "context": {"uri": context_uri},
+                "device": {"id": "pi"},
+                "progress_ms": 300,
+            }
 
     def transfer_playback(self, device_id, force_play):
         pass
@@ -133,15 +144,35 @@ class PlaybackSp:
 
 
 def test_now_playing_track():
-    item = {"id": "x" * 22, "name": "T", "artists": [{"name": "A"}, {"name": "B"}], "album": {"name": "Al", "images": [{"url": "img"}], "release_date": "2001-04-23"}, "duration_ms": 9000}
-    np = SpotifyMusic(PlaybackSp({"is_playing": True, "progress_ms": 1234, "device": {"id": "pi", "name": "Pi"}, "item": item})).now_playing()
+    item = {
+        "id": "x" * 22,
+        "name": "T",
+        "artists": [{"name": "A"}, {"name": "B"}],
+        "album": {"name": "Al", "images": [{"url": "img"}], "release_date": "2001-04-23"},
+        "duration_ms": 9000,
+    }
+    np = SpotifyMusic(
+        PlaybackSp({"is_playing": True, "progress_ms": 1234, "device": {"id": "pi", "name": "Pi"}, "item": item})
+    ).now_playing()
     assert np["track"]["year"] == "2001"
-    assert np["track"]["artists"] == ["A", "B"] and np["progress_ms"] == 1234 and np["device"] == {"id": "pi", "name": "Pi", "type": ""}
+    assert (
+        np["track"]["artists"] == ["A", "B"]
+        and np["progress_ms"] == 1234
+        and np["device"] == {"id": "pi", "name": "Pi", "type": ""}
+    )
 
 
 def test_now_playing_podcast_or_nothing_has_no_track():
-    assert SpotifyMusic(PlaybackSp({"currently_playing_type": "episode", "item": {"id": "e"}})).now_playing()["track"] is None
-    assert SpotifyMusic(PlaybackSp(None)).now_playing() == {"is_playing": False, "progress_ms": 0, "device": None, "track": None}
+    assert (
+        SpotifyMusic(PlaybackSp({"currently_playing_type": "episode", "item": {"id": "e"}})).now_playing()["track"]
+        is None
+    )
+    assert SpotifyMusic(PlaybackSp(None)).now_playing() == {
+        "is_playing": False,
+        "progress_ms": 0,
+        "device": None,
+        "track": None,
+    }
 
 
 class CountingSp(PlaybackSp):
@@ -178,8 +209,22 @@ class ResumeSp(PlaybackSp):
 
 
 def test_long_pause_keeps_the_last_song_and_play_resumes_it():
-    item = {"id": "t" * 22, "name": "T", "artists": [{"name": "A"}], "album": {"name": "Al", "images": []}, "duration_ms": 9000}
-    sp = ResumeSp({"is_playing": True, "progress_ms": 4000, "device": {"id": "pi", "name": "Pi"}, "item": item, "context": {"uri": "spotify:album:al"}})
+    item = {
+        "id": "t" * 22,
+        "name": "T",
+        "artists": [{"name": "A"}],
+        "album": {"name": "Al", "images": []},
+        "duration_ms": 9000,
+    }
+    sp = ResumeSp(
+        {
+            "is_playing": True,
+            "progress_ms": 4000,
+            "device": {"id": "pi", "name": "Pi"},
+            "item": item,
+            "context": {"uri": "spotify:album:al"},
+        }
+    )
     m = SpotifyMusic(sp)
     m.now_playing()
     sp.playback = None  # Spotify dropped the paused session
@@ -187,7 +232,12 @@ def test_long_pause_keeps_the_last_song_and_play_resumes_it():
     np = m.now_playing()
     assert np["track"]["name"] == "T" and np["is_playing"] is False and np["progress_ms"] == 4000
     m.play_pause()
-    assert sp.started == {"device_id": "pi", "position_ms": 4000, "context_uri": "spotify:album:al", "offset": {"uri": "spotify:track:" + "t" * 22}}
+    assert sp.started == {
+        "device_id": "pi",
+        "position_ms": 4000,
+        "context_uri": "spotify:album:al",
+        "offset": {"uri": "spotify:track:" + "t" * 22},
+    }
 
 
 def hit(name, album, date, album_type="album", ms=185_000, artist="The Beatles"):
@@ -196,7 +246,13 @@ def hit(name, album, date, album_type="album", ms=185_000, artist="The Beatles")
         "uri": f"spotify:track:{album}",
         "duration_ms": ms,
         "artists": [{"name": artist}],
-        "album": {"id": album, "name": album, "release_date": date, "album_type": album_type, "uri": f"spotify:album:{album}"},
+        "album": {
+            "id": album,
+            "name": album,
+            "release_date": date,
+            "album_type": album_type,
+            "uri": f"spotify:album:{album}",
+        },
     }
 
 
@@ -224,7 +280,10 @@ def test_original_is_none_when_it_is_the_one_playing_and_ignores_other_recording
     # A 2019 mix playing: takes and mixes don't count, but the original album does.
     assert pick_original(FOUND[3], FOUND)["album"] == "Abbey Road (Remastered 2009)"
     live = hit("Wish You Were Here - Live", "Pulse (Live)", "1995-05-29", artist="Pink Floyd")
-    assert pick_original(hit("Wish You Were Here", "Wish You Were Here 50", "2025-12-12", artist="Pink Floyd"), [live]) is None
+    assert (
+        pick_original(hit("Wish You Were Here", "Wish You Were Here 50", "2025-12-12", artist="Pink Floyd"), [live])
+        is None
+    )
 
 
 class OriginalSp:

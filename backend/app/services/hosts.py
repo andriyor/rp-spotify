@@ -74,7 +74,9 @@ class Hosts:
                     user_id = f.removesuffix(".json")
                     profile = self.store.get("host", user_id)
                     # Saved before profile pictures were kept: just the name.
-                    profile = {"name": profile} if isinstance(profile, str) else profile if isinstance(profile, dict) else {}
+                    profile = (
+                        {"name": profile} if isinstance(profile, str) else profile if isinstance(profile, dict) else {}
+                    )
                     self._host(user_id, profile.get("name") or user_id, profile.get("image"))
 
     def authorize_url(self, state: str) -> str:

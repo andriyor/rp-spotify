@@ -19,8 +19,16 @@ dependencies = [
 dev = [
     "httpx2>=2.18.0",
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, newer Python syntax, likely bugs
+select = ["E", "F", "I", "UP", "B"]

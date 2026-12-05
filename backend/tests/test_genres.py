@@ -36,7 +36,15 @@ def make(http):
 
 
 def test_top_three_genres_by_votes():
-    http = FakeHttp([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "soul", "count": 1}, {"name": "downtempo", "count": 9}, {"name": "trip hop", "count": 5}, {"name": "lounge", "count": 3}])
+    http = FakeHttp(
+        [{"id": "z7", "name": "Zero 7", "score": 100}],
+        [
+            {"name": "soul", "count": 1},
+            {"name": "downtempo", "count": 9},
+            {"name": "trip hop", "count": 5},
+            {"name": "lounge", "count": 3},
+        ],
+    )
     g, _ = make(http)
     assert g.artist("Zero 7")["genres"] == ["downtempo", "trip hop", "lounge"]
 
@@ -56,7 +64,13 @@ def test_artist_facts_and_members():
     }
     info, _ = make(http)
     a = info.artist("Zero 7")
-    assert (a["type"], a["area"], a["begin_area"], a["begin"], a["ended"]) == ("Group", "United Kingdom", "London", "1997", False)
+    assert (a["type"], a["area"], a["begin_area"], a["begin"], a["ended"]) == (
+        "Group",
+        "United Kingdom",
+        "London",
+        "1997",
+        False,
+    )
     assert a["members"] == [{"name": "Henry Binns", "begin": "1997", "end": None, "ended": False}]
     assert a["musicbrainz_url"] == "https://musicbrainz.org/artist/z7"
 
@@ -95,15 +109,34 @@ class WikiHttp:
         if params.get("action") == "wbsearchentities":
             return Resp({"search": self.search})
         if params.get("action") == "wbgetentities":
-            return Resp({"entities": {params["ids"]: {"sitelinks": {"enwiki": {"title": "Trip hop", "url": "https://en.wikipedia.org/wiki/Trip_hop"}}}}})
+            return Resp(
+                {
+                    "entities": {
+                        params["ids"]: {
+                            "sitelinks": {
+                                "enwiki": {"title": "Trip hop", "url": "https://en.wikipedia.org/wiki/Trip_hop"}
+                            }
+                        }
+                    }
+                }
+            )
         assert url.endswith("/page/summary/Trip_hop")
         return Resp({"extract": "Trip hop is a genre from Bristol."})
 
 
 def test_genre_description_from_wikipedia():
-    http = WikiHttp([{"id": "Q1", "description": "village in Poland"}, {"id": "Q205560", "description": "genre of electronic music"}])
+    http = WikiHttp(
+        [
+            {"id": "Q1", "description": "village in Poland"},
+            {"id": "Q205560", "description": "genre of electronic music"},
+        ]
+    )
     info = GenreInfo(http).describe("trip hop")
-    assert info == {"name": "trip hop", "summary": "Trip hop is a genre from Bristol.", "url": "https://en.wikipedia.org/wiki/Trip_hop"}
+    assert info == {
+        "name": "trip hop",
+        "summary": "Trip hop is a genre from Bristol.",
+        "url": "https://en.wikipedia.org/wiki/Trip_hop",
+    }
 
 
 def test_non_music_hits_are_ignored_and_the_miss_is_cached():

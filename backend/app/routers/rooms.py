@@ -34,7 +34,9 @@ def new_room(host: CurrentHost, hosts: HostsDep):
 
 
 @router.get("/rooms/{code}/state")
-def state(room: RoomDep, hosts: HostsDep, player_id: str | None = None, session: Annotated[str | None, Cookie()] = None):
+def state(
+    room: RoomDep, hosts: HostsDep, player_id: str | None = None, session: Annotated[str | None, Cookie()] = None
+):
     host = hosts.by_session(session)
     return {**room.game.state(player_id), "is_host": host is not None and host.user_id == room.host_id}
 

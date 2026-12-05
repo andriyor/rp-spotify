@@ -38,10 +38,18 @@ lines:
 def test_parse_lyricsfile_keeps_word_times_and_marks_long_breaks():
     lines = parse_lyricsfile(WORD_FILE)
     assert lines == [
-        {"t_ms": 1000, "text": "Ticking away", "words": [{"t_ms": 1000, "text": "Ticking "}, {"t_ms": 1400, "text": "away"}]},
+        {
+            "t_ms": 1000,
+            "text": "Ticking away",
+            "words": [{"t_ms": 1000, "text": "Ticking "}, {"t_ms": 1400, "text": "away"}],
+        },
         {"t_ms": 5000, "text": "Close after", "words": [{"t_ms": 5000, "text": "Close after"}]},
         {"t_ms": 6000, "text": ""},  # 24 s until the next line: an instrumental break
-        {"t_ms": 30000, "text": "Second line", "words": [{"t_ms": 30000, "text": "Second "}, {"t_ms": 30500, "text": "line"}]},
+        {
+            "t_ms": 30000,
+            "text": "Second line",
+            "words": [{"t_ms": 30000, "text": "Second "}, {"t_ms": 30500, "text": "line"}],
+        },
     ]
 
 
@@ -75,18 +83,25 @@ def test_clean_title_drops_version_suffixes():
 
 
 def test_annotation_on_one_line():
-    placed, unplaced = match_annotations(["Intro", "I wrote your name across the water", "Outro"], [ref("I wrote your name across the water")])
+    placed, unplaced = match_annotations(
+        ["Intro", "I wrote your name across the water", "Outro"], [ref("I wrote your name across the water")]
+    )
     assert [(a["start"], a["end"]) for a in placed] == [(1, 1)] and unplaced == []
 
 
 def test_annotation_over_two_lines_with_different_punctuation():
     lines = ["We left the lights on in the harbour,", "so the boats could find their way!", "next"]
-    placed, _ = match_annotations(lines, [ref("We left the lights on in the harbour\nSo the boats could find their way")])
+    placed, _ = match_annotations(
+        lines, [ref("We left the lights on in the harbour\nSo the boats could find their way")]
+    )
     assert [(a["start"], a["end"]) for a in placed] == [(0, 1)]
 
 
 def test_two_genius_lines_inside_one_lrc_line():
-    placed, _ = match_annotations(["Hold on hold on to the slow tide it always brings the good things home"], [ref("Hold on, hold on to the slow tide\nIt always brings the good things home")])
+    placed, _ = match_annotations(
+        ["Hold on hold on to the slow tide it always brings the good things home"],
+        [ref("Hold on, hold on to the slow tide\nIt always brings the good things home")],
+    )
     assert [(a["start"], a["end"]) for a in placed] == [(0, 0)]
 
 
@@ -135,20 +150,35 @@ class FakeHttp:
 
 
 def song(title="Slow Tide", artist="Mara Vale", id_=7):
-    return {"type": "song", "result": {"id": id_, "title": title, "url": "https://genius.com/song", "primary_artist": {"name": artist}}}
+    return {
+        "type": "song",
+        "result": {"id": id_, "title": title, "url": "https://genius.com/song", "primary_artist": {"name": artist}},
+    }
 
 
 def routes(hits):
     return {
         "/oembed": FakeResponse({}),
-        "/api/get": FakeResponse({"id": 42, "syncedLyrics": "[00:01.00]I wrote your name across the water\n[00:04.00]Other line"}),
+        "/api/get": FakeResponse(
+            {"id": 42, "syncedLyrics": "[00:01.00]I wrote your name across the water\n[00:04.00]Other line"}
+        ),
         "/search": FakeResponse({"response": {"hits": hits}}),
         "/referents": FakeResponse(
             {
                 "response": {
                     "referents": [
-                        {"fragment": "I wrote your name across the water", "classification": "accepted", "annotations": [{"body": {"plain": "About writing in water."}, "url": "https://genius.com/a"}]},
-                        {"fragment": "Other line", "classification": "unreviewed", "annotations": [{"body": {"plain": "Unchecked."}}]},
+                        {
+                            "fragment": "I wrote your name across the water",
+                            "classification": "accepted",
+                            "annotations": [
+                                {"body": {"plain": "About writing in water."}, "url": "https://genius.com/a"}
+                            ],
+                        },
+                        {
+                            "fragment": "Other line",
+                            "classification": "unreviewed",
+                            "annotations": [{"body": {"plain": "Unchecked."}}],
+                        },
                     ]
                 }
             }
@@ -168,9 +198,15 @@ def routes(hits):
                         ],
                         "release_date_for_display": "August 6, 2001",
                         "song_relationships": [
-                            {"relationship_type": "samples", "songs": [{"full_title": "Old Tune by Someone", "url": "https://genius.com/old"}]},
+                            {
+                                "relationship_type": "samples",
+                                "songs": [{"full_title": "Old Tune by Someone", "url": "https://genius.com/old"}],
+                            },
                             {"relationship_type": "covered_by", "songs": []},
-                            {"relationship_type": "translations", "songs": [{"full_title": "Slow Tide (Deutsch)", "url": "u"}]},
+                            {
+                                "relationship_type": "translations",
+                                "songs": [{"full_title": "Slow Tide (Deutsch)", "url": "u"}],
+                            },
                         ],
                     }
                 }
@@ -184,17 +220,26 @@ def test_lyrics_with_matched_annotations_and_description():
     out = lyr.get("t1", ["Mara Vale"], "Slow Tide - Remastered", "Album", 200000)
     assert out["synced"] and out["lines"][0] == {"t_ms": 1000, "text": "I wrote your name across the water"}
     assert out["lrclib_url"] == "https://lrclib.net/tracks/42"
-    assert [(a["start"], a["text"]) for a in out["annotations"]] == [(0, "About writing in water.")]  # unreviewed one dropped
+    assert [(a["start"], a["text"]) for a in out["annotations"]] == [
+        (0, "About writing in water.")
+    ]  # unreviewed one dropped
     assert out["description"] == "A song about patience." and out["genius_url"] == "https://genius.com/song"
-    assert out["credits"] == [{"label": "Written by", "names": ["Mara Vale", "Ines Roe"]}, {"label": "Bass", "names": ["Tom Lark"]}]
+    assert out["credits"] == [
+        {"label": "Written by", "names": ["Mara Vale", "Ines Roe"]},
+        {"label": "Bass", "names": ["Tom Lark"]},
+    ]
     assert out["released"] == {"date": "August 6, 2001", "year": "2001"}
     assert out["youtube_id"] == "ZIka1GZXZUc"
     # empty relations and translations are left out
-    assert out["relations"] == [{"type": "Samples", "songs": [{"title": "Old Tune by Someone", "url": "https://genius.com/old"}]}]
+    assert out["relations"] == [
+        {"type": "Samples", "songs": [{"title": "Old Tune by Someone", "url": "https://genius.com/old"}]}
+    ]
 
 
 def test_genius_hit_by_another_artist_is_rejected():
-    out = Lyrics("token", FakeHttp(routes([song(artist="Cover Band")]))).get("t1", ["Mara Vale"], "Slow Tide", "A", 200000)
+    out = Lyrics("token", FakeHttp(routes([song(artist="Cover Band")]))).get(
+        "t1", ["Mara Vale"], "Slow Tide", "A", 200000
+    )
     assert out["annotations"] == [] and out["genius_url"] is None and out["lines"]
 
 
@@ -208,7 +253,12 @@ def test_falls_back_to_search_within_two_seconds():
     http = FakeHttp(
         {
             "/api/get": FakeResponse({}, 404),
-            "/api/search": FakeResponse([{"duration": 150, "plainLyrics": "wrong length"}, {"duration": 201, "plainLyrics": "Line one\nLine two"}]),
+            "/api/search": FakeResponse(
+                [
+                    {"duration": 150, "plainLyrics": "wrong length"},
+                    {"duration": 201, "plainLyrics": "Line one\nLine two"},
+                ]
+            ),
         }
     )
     out = Lyrics(None, http).get("t1", ["A"], "T", "Al", 200000)
@@ -232,19 +282,34 @@ def test_network_errors_are_not_cached():
 
 
 def test_one_genius_line_split_over_two_lrc_lines():
-    placed, _ = match_annotations(["intro words here", "I wanna take shelter", "From the poison rain"], [ref("I wanna take shelter from the poison rain")])
+    placed, _ = match_annotations(
+        ["intro words here", "I wanna take shelter", "From the poison rain"],
+        [ref("I wanna take shelter from the poison rain")],
+    )
     assert [(a["start"], a["end"]) for a in placed] == [(1, 2)]
 
 
 def test_a_few_different_words_still_match():
-    lines = ["We're still building and burning down love", "Burning down love", "And when I go there", "I go there with you", "(It's all I can do)"]
-    frag = "We’re still building, then burning down love\nBurning down love\nAnd when I go there\nI go there with you\nIt’s all I can do"
+    lines = [
+        "We're still building and burning down love",
+        "Burning down love",
+        "And when I go there",
+        "I go there with you",
+        "(It's all I can do)",
+    ]
+    frag = (
+        "We’re still building, then burning down love\nBurning down love\n"
+        "And when I go there\nI go there with you\nIt’s all I can do"
+    )
     placed, _ = match_annotations(lines, [ref(frag)])
     assert [(a["start"], a["end"]) for a in placed] == [(0, 4)]
 
 
 def test_genius_ad_libs_in_brackets_are_ignored_when_needed():
-    placed, _ = match_annotations(["verse", "I'm just a poor boy, I need no sympathy"], [ref("I’m just a poor boy, I need no sympathy (Ooh, poor boy)")])
+    placed, _ = match_annotations(
+        ["verse", "I'm just a poor boy, I need no sympathy"],
+        [ref("I’m just a poor boy, I need no sympathy (Ooh, poor boy)")],
+    )
     assert [(a["start"], a["end"]) for a in placed] == [(1, 1)]
 
 
@@ -256,11 +321,23 @@ def test_artist_bio_only_for_the_exact_artist():
     http = FakeHttp(
         {
             "/search": FakeResponse({"response": {"hits": hits}}),
-            "/artists/9": FakeResponse({"response": {"artist": {"description": {"plain": "A duo from Leeds."}, "url": "https://genius.com/artists/Mara-Vale"}}}),
+            "/artists/9": FakeResponse(
+                {
+                    "response": {
+                        "artist": {
+                            "description": {"plain": "A duo from Leeds."},
+                            "url": "https://genius.com/artists/Mara-Vale",
+                        }
+                    }
+                }
+            ),
         }
     )
     lyr = Lyrics("token", http)
-    assert lyr.artist_bio("Mara Vale") == {"bio": "A duo from Leeds.", "genius_artist_url": "https://genius.com/artists/Mara-Vale"}
+    assert lyr.artist_bio("Mara Vale") == {
+        "bio": "A duo from Leeds.",
+        "genius_artist_url": "https://genius.com/artists/Mara-Vale",
+    }
     calls = len(http.calls)
     lyr.artist_bio("mara vale")
     assert len(http.calls) == calls
