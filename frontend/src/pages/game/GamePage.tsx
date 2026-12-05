@@ -1,4 +1,5 @@
 import { useGame } from "../../entities/game/useGame";
+import { useMe } from "../../entities/host/queries";
 import { JoinScreen } from "../../features/join-game/JoinScreen";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
 import { Card, ErrorBox } from "../../shared/ui/ui";
@@ -9,6 +10,8 @@ import { Scoreboard } from "../../widgets/scoreboard/Scoreboard";
 
 export function GamePage({ code }: { code: string }) {
   const { playerId, ended, state: s, elapsed, error, busy, act, join, savedName } = useGame(code);
+  // A logged-in host joins under their Spotify name; players get the name they typed last time.
+  const spotifyName = useMe().data?.name.slice(0, 20);
 
   if (ended) {
     return (
@@ -29,7 +32,14 @@ export function GamePage({ code }: { code: string }) {
   }
 
   if (!playerId) {
-    return <JoinScreen savedName={savedName} error={error} onJoin={join} />;
+    return (
+      <JoinScreen
+        key={spotifyName}
+        savedName={spotifyName ?? savedName}
+        error={error}
+        onJoin={join}
+      />
+    );
   }
 
   return (
