@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 
 type Variant = "primary" | "buzz" | "ghost" | "good" | "bad";
@@ -71,6 +72,15 @@ export function Avatar({ name, size = "size-8" }: { name: string; size?: string 
     >
       {name.slice(0, 1).toUpperCase()}
     </span>
+  );
+}
+
+// A large icon in a soft green disc, above a page's title.
+export function HeroIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/30">
+      <Icon className="size-10" strokeWidth={1.75} />
+    </div>
   );
 }
 

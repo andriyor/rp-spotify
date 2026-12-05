@@ -1,3 +1,4 @@
+import { Calendar, Disc3, Pause, Play, SkipBack, SkipForward, UserRound } from "lucide-react";
 import { useState } from "react";
 import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
@@ -8,23 +9,22 @@ import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { Button, Card } from "../../shared/ui/ui";
 
 // Drawn icons: the ⏮ ⏭ characters are missing from many fonts.
+// Transport icons are filled, like Spotify's; the small labels stay outlined.
 const ICONS = {
-  previous: "M5 5h2v14H5zM19 5v14L8 12z",
-  next: "M17 5h2v14h-2zM5 5v14l11-7z",
-  play: "M7 4v16l13-8z",
-  pause: "M6 5h4v14H6zm8 0h4v14h-4z",
-  artist:
-    "M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z",
-  album:
-    "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 13.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm0-5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z",
-  year: "M7 2h2v2h6V2h2v2h3v18H4V4h3zm-1 8v10h12V10z",
+  previous: SkipBack,
+  next: SkipForward,
+  play: Play,
+  pause: Pause,
+  artist: UserRound,
+  album: Disc3,
+  year: Calendar,
 };
+const FILLED = new Set(["previous", "next", "play", "pause"]);
 
 function Icon({ name, className = "size-5" }: { name: keyof typeof ICONS; className?: string }) {
+  const Glyph = ICONS[name];
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 fill-current ${className}`}>
-      <path d={ICONS[name]} />
-    </svg>
+    <Glyph className={`shrink-0 ${className}`} fill={FILLED.has(name) ? "currentColor" : "none"} />
   );
 }
 

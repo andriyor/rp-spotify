@@ -1,5 +1,6 @@
+import { Headphones } from "lucide-react";
 import type { FormEvent } from "react";
-import { Button, Card, ErrorBox, Input, Title } from "../../shared/ui/ui";
+import { Button, Card, ErrorBox, HeroIcon, Input, Title } from "../../shared/ui/ui";
 
 export function JoinScreen({
   savedName,
@@ -18,9 +19,7 @@ export function JoinScreen({
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-5 py-10">
       <div className="text-center">
-        <div aria-hidden="true" className="mb-4 text-6xl">
-          🎧
-        </div>
+        <HeroIcon icon={Headphones} />
         <Title />
         <p className="mt-2 text-zinc-400">
           Guess the song before everyone else. Join from your phone to play.

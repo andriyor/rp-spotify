@@ -1,3 +1,4 @@
+import { Music } from "lucide-react";
 import { TrackCard } from "../../entities/game/TrackCard";
 import {
   CLAIM_TEXT,
@@ -35,9 +36,7 @@ export function Round({ state, elapsed, busy, act }: Props & { elapsed: number }
 function Idle({ state: s, busy, act }: Props) {
   return (
     <>
-      <div aria-hidden="true" className="text-5xl">
-        🎵
-      </div>
+      <Music className="size-12 text-emerald-300" strokeWidth={1.75} />
       <p className="text-lg text-zinc-300">
         {s.playlist ? "Ready when you are." : "Add a playlist in the settings below to start."}
       </p>

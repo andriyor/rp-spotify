@@ -1,3 +1,4 @@
+import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 import { roomHref } from "../../entities/host/queries";
 import { Button } from "../../shared/ui/ui";
@@ -20,7 +21,12 @@ export function ShareRoom({ code }: { code: string }) {
       <span className="min-w-0 flex-1 truncate text-sm text-zinc-300" title={link}>
         {link}
       </span>
-      <Button variant="ghost" className="shrink-0 py-2 text-sm" onClick={() => void share()}>
+      <Button
+        variant="ghost"
+        className="flex shrink-0 items-center gap-1.5 py-2 text-sm"
+        onClick={() => void share()}
+      >
+        {copied ? <Check className="size-4" /> : <Share2 className="size-4" />}
         {copied ? "Copied" : "Share link"}
       </Button>
     </div>

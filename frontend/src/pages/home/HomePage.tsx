@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AudioLines, Check, Gamepad2, Headphones, LogOut, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ME_KEY, roomHref, useMe } from "../../entities/host/queries";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
 import { api } from "../../shared/api/client";
-import { Button, Card, ErrorBox, Title } from "../../shared/ui/ui";
+import { Button, Card, ErrorBox, HeroIcon, Title } from "../../shared/ui/ui";
 
 const LISTEN_FEATURES = [
   "Lyrics synced to the song, tap a line to jump there",
@@ -15,12 +16,12 @@ const LISTEN_FEATURES = [
 ];
 
 function Section({
-  icon,
+  icon: Icon,
   title,
   text,
   children,
 }: {
-  icon: string;
+  icon: LucideIcon;
   title: string;
   text: string;
   children?: ReactNode;
@@ -28,8 +29,8 @@ function Section({
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="text-3xl">
-          {icon}
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
+          <Icon className="size-5" />
         </span>
         <div>
           <h2 className="text-lg font-bold">{title}</h2>
@@ -70,9 +71,7 @@ export function HomePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-5 py-10">
       <div className="text-center">
-        <div aria-hidden="true" className="mb-4 text-6xl">
-          🎧
-        </div>
+        <HeroIcon icon={Headphones} />
         <Title>Listen closer, play together</Title>
         <p className="mt-2 text-zinc-400">
           {host
@@ -85,16 +84,14 @@ export function HomePage() {
       {newRoom.error && <ErrorBox message={newRoom.error.message} />}
 
       <Section
-        icon="🎶"
+        icon={AudioLines}
         title="Now playing"
         text="Follow whatever your Spotify plays, with everything known about the song."
       >
         <ul className="flex flex-col gap-1 text-sm text-zinc-300">
           {LISTEN_FEATURES.map((f) => (
             <li key={f} className="flex gap-2">
-              <span aria-hidden="true" className="text-emerald-400">
-                ✓
-              </span>
+              <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
               {f}
             </li>
           ))}
@@ -110,7 +107,7 @@ export function HomePage() {
       </Section>
 
       <Section
-        icon="🎮"
+        icon={Gamepad2}
         title="Guessing game"
         text="Songs from a playlist play on your speaker; friends buzz in from their phones. Players don’t need Spotify, just the room link."
       >
@@ -147,7 +144,12 @@ export function HomePage() {
       </Section>
 
       {host ? (
-        <Button variant="ghost" className="text-sm" onClick={() => logout.mutate()}>
+        <Button
+          variant="ghost"
+          className="flex items-center justify-center gap-2 text-sm"
+          onClick={() => logout.mutate()}
+        >
+          <LogOut className="size-4" />
           Log out
         </Button>
       ) : (

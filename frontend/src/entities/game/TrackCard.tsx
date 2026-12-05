@@ -1,3 +1,4 @@
+import { Music } from "lucide-react";
 import type { Track } from "./model";
 
 export function TrackCard({ track, large = false }: { track: Track; large?: boolean }) {
@@ -17,9 +18,9 @@ export function TrackCard({ track, large = false }: { track: Track; large?: bool
       ) : (
         <div
           aria-hidden="true"
-          className={`${art} grid place-items-center rounded-2xl bg-linear-to-br from-fuchsia-600 to-orange-500 text-3xl`}
+          className={`${art} grid place-items-center rounded-2xl bg-linear-to-br from-fuchsia-600 to-orange-500`}
         >
-          ♪
+          <Music className="size-1/2 text-white/90" />
         </div>
       )}
       <div className="flex min-w-0 flex-col">
